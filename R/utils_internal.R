@@ -11,7 +11,24 @@
 #' @keywords internal
 NULL
 
-utils::globalVariables(c("BIC", "time"))
+#' @importFrom utils head 
+NULL
+
+#' @importFrom stats formula
+NULL
+
+utils::globalVariables(c("BIC", "time","low", "high", "learner_id", "cindex","stime", "status",
+                         "n_high", "n_high_lo", "n_high_hi",
+                         "n_tp", "n_tp_lo", "n_tp_hi","dataset",
+                         "fgwt", "subject_id",  "observed",
+                         "observed_survival",     
+                         "outcome",
+                         "perc",
+                         "point_color",          
+                         "predicted",
+                         "predicted_survival",  
+                         "prob","fold", "learner", "freq"
+))
 #' All Available caret Models Metadata
 #'
 #' A data frame containing metadata for all classification and regression models
@@ -433,9 +450,12 @@ utils::globalVariables(c(
   "obs_rate",
   "observation",
   "observed",
+  "observed_survival",
   "outcome",
   "perc",
+  "point_color",
   "predicted",
+  "predicted_survival",
   "prob",
   "rainbow",
   "ref_sens",

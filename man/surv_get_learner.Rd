@@ -2,41 +2,24 @@
 % Please edit documentation in R/prognosis_02_framework.R
 \name{surv_get_learner}
 \alias{surv_get_learner}
-\title{Instantiate and Configure a Survival Learner}
+\title{Construct a survival learner ready for the generic pipeline}
 \usage{
 surv_get_learner(learner_id, task)
 }
 \arguments{
-\item{learner_id}{A character string specifying the learner ID (e.g., \code{"surv.coxph"}).}
+\item{learner_id}{Character; an mlr3 survival learner id such as \code{"surv.coxph"}.}
 
-\item{task}{A \code{TaskSurv} object used to determine feature types and
-learner capabilities.}
+\item{task}{A \code{TaskSurv}; used to detect factor features.}
 }
 \value{
-A configured \code{\link[mlr3]{Learner}} object, possibly wrapped in
-  a \code{PipeOp} pipeline if encoding is required.
+An mlr3 \code{Learner} (a \code{GraphLearner} if preprocessing is needed) with
+  \code{predict_type} set to \code{"distr"} when available, otherwise \code{"crank"}.
 }
 \description{
-Creates a survival learner instance with appropriate \code{predict_type} and
-automatically handles categorical features by adding an encoding pipeline
-if necessary.
-}
-\details{
-The function performs the following steps:
-\enumerate{
-  \item Instantiates the learner using \code{lrn(learner_id)}.
-  \item Sets \code{predict_type} to \code{"distr"} if available, otherwise
-    \code{"crank"}.
-  \item Checks if the task contains factor/character features and if the
-    learner supports them. If not, adds a \code{po("encode")} pipeline.
-}
-}
-\examples{
-\dontrun{
-veteran <- survival::veteran
-task <- surv_create_surv_task(veteran, time_col = "time", event_col = "status")
-
-lrn_cox <- surv_get_learner("surv.coxph", task)
-lrn_cox$id
-}
+Probes the installed mlr3 stack, stops with a clear message for learners that are
+missing, need manual parameters (\code{blocks}) or are unregistered, applies
+learner-specific defaults (e.g. \code{gamma} for \code{surv.svm},
+\code{s = "lambda.min"} for \code{surv.cv_glmnet}, \code{standardize = TRUE} for
+\code{surv.penalized}) and wraps the learner in a graph when it needs factor
+encoding or feature scaling.
 }

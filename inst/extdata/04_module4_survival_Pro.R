@@ -276,8 +276,8 @@ forest <- surv_plot_subgroup_forest(
 print(forest)
 
 # ---- 4.3 Time‑dependent AUC (training vs validation) ----
-auc_train <- surv_plot_time_dependent_auc(best_lrn, train_task)
-auc_val   <- surv_plot_time_dependent_auc(best_lrn, val_task)
+auc_train <- surv_plot_auc_inc_curve(best_lrn, train_task)
+auc_val   <- surv_plot_auc_inc_curve(best_lrn, val_task)
 auc_cmp   <- surv_plot_comparison_auc(best_lrn, train_task, val_task)
 ggsave(file.path(sub_dir("03_evaluation"), "AUC_comparison.pdf"), auc_cmp, width = 8, height = 5)
 

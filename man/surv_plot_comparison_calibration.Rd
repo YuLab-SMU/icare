@@ -2,46 +2,47 @@
 % Please edit documentation in R/prognosis_02_framework.R
 \name{surv_plot_comparison_calibration}
 \alias{surv_plot_comparison_calibration}
-\title{Plot Comparison Calibration (Apparent Training vs Validation)}
+\title{Compare Survival Calibration Between Training and Validation Sets}
 \usage{
 surv_plot_comparison_calibration(
   learner,
   train_task,
   val_task,
   time_point = NULL,
-  n_bins = 10,
+  n_bins = 10L,
+  min_per_bin = 10L,
+  ici_df = 3L,
+  show_ci = TRUE,
   print_metrics = TRUE,
-  eps = 1e-06
+  adaptive_axis = FALSE
 )
 }
 \arguments{
-\item{learner}{Trained mlr3 learner (must support "distr" predict_type).}
+\item{learner}{A trained mlr3 survival learner.}
 
-\item{train_task}{Training \code{TaskSurv} object.}
+\item{train_task}{Training TaskSurv or PrognosiX object.}
 
-\item{val_task}{Validation \code{TaskSurv} object.}
+\item{val_task}{Validation TaskSurv or PrognosiX object.}
 
-\item{time_point}{Numeric. Evaluation time point. Defaults to \code{NULL} 
-(training median follow-up).}
+\item{time_point}{Evaluation time. If NULL, median follow-up is used.}
 
-\item{n_bins}{Integer. Requested number of bins (default 10; automatically
-adjusted to maintain shared bins).}
+\item{n_bins}{Number of calibration groups.}
 
-\item{print_metrics}{Logical. Print metrics for both datasets (default TRUE).}
+\item{min_per_bin}{Target minimum number of observations per group.}
 
-\item{eps}{Numeric. Small clipping value passed to ICI calculation (default 1e-6).}
+\item{ici_df}{Degrees of freedom of the spline used for ICI.}
+
+\item{show_ci}{Whether to display Kaplan-Meier confidence intervals.}
+
+\item{print_metrics}{Whether to display metrics in the subtitle.}
+
+\item{adaptive_axis}{If TRUE, both axes use the same data-driven limits
+(computed over training and validation together), keeping the diagonal
+at 45 degrees.}
 }
 \value{
-A \code{ggplot} object with metrics and data attached as attributes.
+A ggplot object.
 }
 \description{
-Overlays calibration curves for the training set (apparent/optimistic) and
-a held-out validation set on the same plot.
-}
-\details{
-If \code{time_point} is \code{NULL}, it defaults to the median follow-up 
-time of the \strong{training set}. Both sets are forced to use the exact same 
-number of quantile bins, dictated by the smaller of the two datasets.
-A warning is issued if the time point exceeds the maximum follow-up time 
-in either dataset.
+Compare Survival Calibration Between Training and Validation Sets
 }

@@ -18,6 +18,7 @@ Imports:
     MASS,
     RColorBrewer,
     caret,
+    lgr,
     circlize,
     cluster,
     corrplot,
@@ -115,7 +116,12 @@ Suggests:
     themis,
     tidyverse,
     timeROC,
-    umap
+    umap,
+    cmprsk,
+    survC1,
+    ranger,
+    xgboost,
+    torch
 Remotes:
     cran/DMwR,
     mlr-org/mlr3extralearners,

@@ -1,13 +1,4 @@
-# ==============================================================================
-# prognosis_03_deploy.R
-# PrognosiX Deployment Module
-#
-# Provides:
-#   1. Stat_to_PrognosiX()      -- robust Stat -> PrognosiX conversion
-#   2. run_prognosis_pipeline() -- end-to-end survival analysis pipeline
-#   3. Prog_deploy_dispatcher() -- risk prediction for new samples
-#   4. New_Prog_Manager()       -- lightweight deployment manager object
-#   5. launch_prog_deploy_app() -- interactive Shiny prediction terminal
+
 # ==============================================================================
 
 if (!exists("%||%")) `%||%` <- function(a, b) if (!is.null(a) && length(a) > 0) a else b
@@ -207,282 +198,6 @@ Stat_to_PrognosiX <- function(stat_obj,
   prog_obj
 }
 
-
-# ==============================================================================
-# 2.  Complete Prognosis Analysis Pipeline
-# ==============================================================================
-
-#' Run the Complete Prognosis Analysis Pipeline
-#'
-#' Chains all prognosis analysis steps into a single call. By default, all
-#' evaluation plots (KM, time-AUC, nomogram) are computed on the **training set**
-#' (apparent performance). If you provide an external validation set via
-#' \code{val_data}, the pipeline will also evaluate on that set and report
-#' unbiased performance.
-#'
-#' @param object         \code{PrognosiX} or \code{Stat} S4 object.
-#' @param time_col       Survival time column (required for \code{Stat} input).
-#' @param status_col     Event status column (required for \code{Stat} input).
-#' @param learner_ids    mlr3 learner IDs to benchmark.
-#' @param p_threshold    Univariate Cox p-value cut-off.
-#' @param tuning_budget  Number of hyperparameter evaluations per model.
-#' @param cutoff_method  Risk stratification cut-point method.
-#' @param time_points    Nomogram prediction horizons.
-#' @param output_dir     Root folder for all outputs.
-#' @param seed           Random seed.
-#' @param run_shap       Run SHAP explanation (default \code{FALSE}).
-#' @param run_nomogram   Draw nomogram (default \code{TRUE}).
-#' @param val_data       Optional external validation data frame.
-#' @param subgroup_vars  Optional subgroup variables for forest-plot analysis.
-#'
-#' @return Invisible named list with all results.
-#' @export
-run_prognosis_pipeline <- function(
-    object,
-    time_col      = NULL,
-    status_col    = NULL,
-    learner_ids   = c("surv.coxph", "surv.cv_glmnet", "surv.ranger"),
-    p_threshold   = 0.05,
-    tuning_budget = 30,
-    cutoff_method = c("median", "tertile", "quartile", "p_optimize", "maxstat"),
-    time_points   = c(1, 3, 5),
-    output_dir    = NULL,
-    seed          = 2025,
-    run_shap      = FALSE,
-    run_nomogram  = TRUE,
-    val_data      = NULL,
-    subgroup_vars = NULL) {
-  .require_pkgs(c("mlr3", "mlr3proba", "mlr3tuning", "mlr3tuningspaces", "paradox"))
-  
-  cutoff_method <- match.arg(cutoff_method)
-  set.seed(seed)
-  
-  if (is.null(output_dir)) {
-    ts <- format(Sys.time(), "%Y%m%d_%H%M%S")
-    output_dir <- file.path("./icare_output", "m4",
-                            paste0("Prognosis_Pipeline_", ts))
-  }
-  dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-  
-  # Helper functions
-  .sdir <- function(n, nm) {
-    p <- file.path(output_dir, sprintf("Step%02d_%s", n, nm))
-    dir.create(p, recursive = TRUE, showWarnings = FALSE); p
-  }
-  .sp <- function(plt, path, w = 8, h = 6)
-    tryCatch(ggplot2::ggsave(path, plt, width = w, height = h),
-             error = function(e) NULL)
-  
-  message("\n", strrep("=", 65))
-  message(" PrognosiX Pipeline  |  seed=", seed,
-          "  |  output: ", output_dir)
-  message(strrep("=", 65))
-  
-  # Step 0: object conversion
-  if (inherits(object, "Stat")) {
-    if (is.null(time_col) || is.null(status_col))
-      stop("[run_prognosis_pipeline] time_col and status_col required for Stat input.")
-    message("\n[Step 0] Stat -> PrognosiX...")
-    prog_obj <- Stat_to_PrognosiX(object, time_col, status_col, "omit")
-  } else if (inherits(object, "PrognosiX")) {
-    prog_obj <- object
-  } else {
-    stop("[run_prognosis_pipeline] object must be Stat or PrognosiX.")
-  }
-  saveRDS(prog_obj, file.path(output_dir, "prog_obj_initial.rds"))
-  
-  # Step 1: univariate Cox feature filtering
-  d1 <- .sdir(1, "Feature_Selection")
-  message("\n[Step 1] Univariate Cox feature filtering (p < ", p_threshold, ")...")
-  filter_result <- surv_filter_features_clinical(prog_obj, p_threshold = p_threshold)
-  write.csv(filter_result$table, file.path(d1, "Univariate_Cox_Results.csv"),
-            row.names = FALSE)
-  .sp(filter_result$plot, file.path(d1, "Univariate_Feature_Selection.pdf"))
-  
-  task_filtered <- filter_result$task
-  selected_feats <- task_filtered$feature_names
-  message(sprintf("  [OK] %d feature(s): %s",
-                  length(selected_feats), paste(selected_feats, collapse = ", ")))
-  
-  if (length(selected_feats) == 0) {
-    message("  [!] 0 features at p<", p_threshold, " -- relaxing to p<0.2 ...")
-    filter_result <- surv_filter_features_clinical(prog_obj, p_threshold = 0.2)
-    task_filtered <- filter_result$task
-    selected_feats <- task_filtered$feature_names
-    if (length(selected_feats) == 0)
-      stop("Still 0 features at p<0.2. Check your data.")
-  }
-  prog_obj@univariate.analysis <- filter_result
-  prog_obj@survival.var <- list(selected = selected_feats)
-  
-  # Step 2: algorithm benchmark
-  d2 <- .sdir(2, "Algorithm_Benchmark")
-  message("\n[Step 2] Algorithm mlr3::benchmark (", paste(learner_ids, collapse = ", "), ")...")
-  lrn_list <- Filter(Negate(is.null), lapply(learner_ids, function(lid) {
-    tryCatch(surv_get_learner(lid, task_filtered),
-             error = function(e) { warning("Skipping ", lid, ": ", e$message); NULL })
-  }))
-  bmr_result <- surv_run_algorithm_benchmark(task_filtered, learners_list = lrn_list)
-  perf_tab <- bmr_result$table
-  best_id <- as.character(
-    perf_tab[order(-perf_tab$surv.cindex), ][1, "learner_id"])
-  
-  write.csv(perf_tab, file.path(d2, "Benchmark_Leaderboard.csv"), row.names = FALSE)
-  .sp(bmr_result$plot, file.path(d2, "Algorithm_Benchmark.pdf"), w = 9, h = 5)
-  message(sprintf("  [OK] Winner: %s  (C-index = %.4f)",
-                  best_id, perf_tab[perf_tab$learner_id == best_id, "surv.cindex"]))
-  
-  # Step 3: hyperparameter tuning
-  d3 <- .sdir(3, "Final_Model")
-  message("\n[Step 3] Tuning ", best_id, " (budget=", tuning_budget, " evals)...")
-  tune_res <- surv_train_and_tune(task_filtered, best_id,
-                                  tuning_budget = tuning_budget, seed = seed)
-  best_learner <- tune_res$learner
-  saveRDS(best_learner, file.path(d3, "best_learner.rds"))
-  write.csv(
-    data.frame(Algorithm = best_id,
-               CV_CIndex = round(tune_res$cv_performance, 4),
-               N_Features = length(selected_feats),
-               Params = paste(names(tune_res$best_params),
-                              unlist(tune_res$best_params),
-                              sep = "=", collapse = "; ")),
-    file.path(d3, "Best_Model_Summary.csv"), row.names = FALSE)
-  message(sprintf("  [OK] CV C-index = %.4f", tune_res$cv_performance))
-  
-  if (is.null(val_data)) {
-    message("\n", strrep("!", 65))
-    message("!! WARNING: No validation data provided (val_data = NULL).")
-    message("!! All subsequent evaluation plots (KM, time-AUC, nomogram)")
-    message("!! are computed on the TRAINING set (apparent performance).")
-    message("!! These estimates are optimistic and not suitable for")
-    message("!! publication without independent validation.")
-    message("!! If you have a validation set, pass it via val_data.")
-    message(strrep("!", 65), "\n")
-  }
-  
-  # Step 4: KM risk stratification
-  d4 <- .sdir(4, "Risk_KM")
-  message("\n[Step 4] KM risk stratification (", cutoff_method, ")...")
-  km_plot <- tryCatch({
-    p <- surv_plot_risk_km(best_learner, task_filtered,
-                           cutoff_method = cutoff_method, risk_table = TRUE)
-    cutoff_val <- attr(p, "cutoffs_used")
-    if (!is.null(cutoff_val)) {
-      tune_res$best_params$cutoff <- cutoff_val
-      message(sprintf("  [OK] Cutoff extracted: %.4f", cutoff_val))
-    }
-    pdf(file.path(d4, paste0("KM_", cutoff_method, ".pdf")), width = 8, height = 7)
-    print(p); dev.off(); p
-  }, error = function(e) {
-    if (grDevices::dev.cur() > 1) dev.off()
-    message("  [!] KM skipped: ", e$message); NULL
-  })
-  
-  # Step 5: time-dependent AUC
-  d5 <- .sdir(5, "Time_AUC")
-  message("\n[Step 5] Time-dependent AUC...")
-  auc_data <- tryCatch({
-    adf <- surv_plot_time_dependent_auc(best_learner, task_filtered)
-    write.csv(adf, file.path(d5, "Time_AUC_Data.csv"), row.names = FALSE)
-    .sp(last_plot(), file.path(d5, "Time_Dependent_AUC.pdf"))
-    adf
-  }, error = function(e) {
-    message("  [!] AUC skipped (need risksetROC): ", e$message); NULL
-  })
-  
-  # Step 6: nomogram (optional)
-  if (run_nomogram && requireNamespace("rms", quietly = TRUE)) {
-    d6 <- .sdir(6, "Nomogram")
-    message("\n[Step 6] Nomogram...")
-    tryCatch({
-      pdf(file.path(d6, "Clinical_Nomogram.pdf"), width = 13, height = 7)
-      surv_generate_nomogram(task_filtered,
-                             selected_features = head(selected_feats, 6),
-                             time_points = time_points)
-      dev.off(); message("  [OK] Nomogram saved.")
-    }, error = function(e) {
-      if (grDevices::dev.cur() > 1) dev.off()
-      message("  [!] Nomogram failed: ", e$message)
-    })
-  }
-  
-  # Step 7: SHAP (optional)
-  if (run_shap) {
-    d7 <- .sdir(7, "SHAP")
-    message("\n[Step 7] SHAP explanation...")
-    tryCatch({
-      sr <- surv_explain_shap(best_learner, task_filtered)
-      .sp(sr$plot, file.path(d7, "SHAP_Importance.pdf"))
-      message("  [OK] SHAP saved.")
-    }, error = function(e)
-      message("  [!] SHAP skipped (need survex): ", e$message))
-  }
-  
-  # Step 7.5: Validation set evaluation (if provided)
-  if (!is.null(val_data)) {
-    message("\n[Step 7.5] Evaluating on validation set...")
-    val_clean <- val_data[, c(selected_feats, time_col, status_col), drop = FALSE]
-    val_prog <- CreatePrognosiXObject(
-      clean.data = val_clean[, selected_feats, drop = FALSE],
-      info.data = val_clean[, c(time_col, status_col)],
-      time_col = time_col,
-      status_col = status_col
-    )
-    val_task <- surv_extract_task(val_prog)
-    
-    val_cindex <- best_learner$predict(val_task)$score(mlr3::msr("surv.cindex"))
-    message(sprintf("  Validation C-index = %.4f", val_cindex))
-    
-    med_time <- median(prog_obj@survival.data[[time_col]], na.rm = TRUE)
-    cal_val <- tryCatch({
-      surv_plot_calibration(best_learner, val_task, time_point = med_time, apparent = FALSE)
-    }, error = function(e) NULL)
-    
-    km_val <- NULL
-    if (!is.null(tune_res$best_params$cutoff)) {
-      km_val <- tryCatch({
-        surv_plot_risk_km(best_learner, val_task, cutoff_method = "custom",
-                          custom_cutoffs = tune_res$best_params$cutoff)
-      }, error = function(e) NULL)
-    }
-    
-    prog_obj@subgroup.risk$validation <- list(
-      cindex = val_cindex,
-      calibration_plot = cal_val,
-      km_plot = km_val,
-      n = nrow(val_data)
-    )
-    
-    if (!is.null(cal_val)) .sp(cal_val, file.path(d4, "Calibration_Validation.pdf"))
-    if (!is.null(km_val)) .sp(km_val, file.path(d4, "KM_Validation.pdf"))
-  } else {
-    message("\n[Step 7.5] Skipped (no val_data provided).")
-  }
-  
-  # Step 8: write back and save
-  message("\n[Step 8] Saving results to PrognosiX object...")
-  prog_obj@best.model <- list(
-    learner_id = best_id,
-    learner = best_learner,
-    best_params = tune_res$best_params,
-    cv_cindex = tune_res$cv_performance,
-    features = selected_feats)
-  prog_obj@subgroup.risk <- list(benchmark_table = perf_tab)
-  saveRDS(prog_obj, file.path(output_dir, "prog_obj_final.rds"))
-  
-  message("\n", strrep("=", 65))
-  message(" [OK] Pipeline complete -> ", output_dir)
-  message(strrep("=", 65))
-  
-  invisible(list(
-    prog_obj = prog_obj,
-    best_learner = best_learner,
-    filter_result = filter_result,
-    benchmark_table = perf_tab,
-    km_plot = km_plot,
-    auc_data = auc_data,
-    output_dir = output_dir))
-}
 
 
 # ==============================================================================
@@ -786,6 +501,15 @@ get_prog_app_text <- function(key = NULL) {
 #' }
 predict_prognosix <- function(prog_obj, newdata, impute = TRUE) {
   .require_pkgs(c("mlr3", "mlr3proba", "mlr3tuning", "mlr3tuningspaces", "paradox"))
+  if (is.null(newdata) || nrow(as.data.frame(newdata)) == 0L) {
+    stop("newdata must contain at least one observation.",
+         call. = FALSE)
+  }
+  
+  if (is.null(prog_obj@best.model$learner)) {
+    stop("No trained learner found in prog_obj@best.model.",
+         call. = FALSE)
+  }
   if (!inherits(prog_obj, "PrognosiX")) {
     stop("prog_obj must be a PrognosiX object.")
   }
@@ -862,10 +586,37 @@ predict_prognosix <- function(prog_obj, newdata, impute = TRUE) {
   
   # Predict risk scores
   learner <- prog_obj@best.model$learner
+  if (!any(c("crank", "lp") %in% learner$predict_types)) {
+    stop("The trained learner does not support crank or lp prediction.",
+         call. = FALSE)
+  }
+  
+  old_pt <- learner$predict_type
+  on.exit(learner$predict_type <- old_pt, add = TRUE)
+  
   if ("crank" %in% learner$predict_types) {
     learner$predict_type <- "crank"
+  } else {
+    learner$predict_type <- "lp"
   }
-  risk_scores <- learner$predict(pred_task)$crank
+ 
+  pred <- learner$predict(pred_task)
+  
+  risk_scores <- if (!is.null(pred$crank)) {
+    as.numeric(pred$crank)
+  } else {
+    as.numeric(pred$lp)
+  }
+  
+  if (length(risk_scores) != nrow(newdata)) {
+    stop("Predicted risk score length does not match newdata.",
+         call. = FALSE)
+  }
+  
+  if (any(!is.finite(risk_scores))) {
+    stop("Predicted risk scores contain non-finite values.",
+         call. = FALSE)
+  }
   
   return(risk_scores)
 }

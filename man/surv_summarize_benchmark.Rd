@@ -2,25 +2,47 @@
 % Please edit documentation in R/prognosis_02_framework.R
 \name{surv_summarize_benchmark}
 \alias{surv_summarize_benchmark}
-\title{Summarize Benchmark Results into a Leaderboard}
+\title{Summarize Benchmark Results into a Performance Leaderboard}
 \usage{
 surv_summarize_benchmark(benchmark_results)
 }
 \arguments{
-\item{benchmark_results}{The list output from \code{\link{surv_benchmark_learners}}.}
+\item{benchmark_results}{A named list returned by
+`surv_benchmark_learners()`, where each element contains the results
+for a learner, including cross-validation performance and,
+optionally, tuning and other performance information.}
 }
 \value{
-A data frame with columns:
+A data frame containing one row per learner, with the following
+  columns when available:
   \describe{
-    \item{learner}{Learner ID.}
-    \item{cv_score}{Cross-validated C-index score.}
-    \item{...}{Additional performance metrics from training set evaluation.}
+    \item{learner}{Learner identifier.}
+    \item{cv_score}{Cross-validated performance score used for ranking,
+      typically Harrell's C-index for survival prediction.}
+    \item{tuning_optimum}{Optimal tuning objective value, if available.}
+    \item{Other columns}{Additional performance metrics extracted from
+      the learner-specific benchmark results.}
   }
-  The data frame is sorted by \code{cv_score} in descending order.
+  Results are sorted by `cv_score` in descending order, with missing
+  values placed at the end.
 }
 \description{
-Converts the output from \code{surv_benchmark_learners} into a sorted
-leaderboard data frame for easy comparison of model performance.
+Converts the results returned by `surv_benchmark_learners()` into a
+consolidated leaderboard for comparing survival prediction learners.
+The results include cross-validation performance, tuning information,
+and additional performance metrics when available.
+}
+\details{
+Learners are ranked by their cross-validated performance score
+(`cv_score`) in descending order, with missing scores placed last.
+The function does not perform model fitting, hyperparameter tuning,
+or additional performance evaluation.
+
+
+The leaderboard summarizes existing benchmark results without
+recalculating performance metrics. The interpretation of `cv_score`
+depends on the evaluation procedure used by
+`surv_benchmark_learners()`.
 }
 \examples{
 \dontrun{
@@ -30,19 +52,17 @@ library(survival)
 data("veteran", package = "survival")
 task <- surv_create_surv_task(veteran, "time", "status")
 
-# Run benchmark (without tuning for speed)
 results <- surv_benchmark_learners(
   object = task,
   learner_ids = c("surv.coxph", "surv.ranger"),
   tune = FALSE
 )
 
-# Summarize
-summary_df <- surv_summarize_benchmark(results)
-print(summary_df)
+leaderboard <- surv_summarize_benchmark(results)
+print(leaderboard)
 }
 
 }
 \seealso{
-\code{\link{surv_benchmark_learners}}
+[surv_benchmark_learners()]
 }
