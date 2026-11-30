@@ -1,20 +1,16 @@
 # Module 4: Survival and Prognostic Modeling — Quick Start
 
-Using `survival::veteran`, this chapter demonstrates the official `PrognosiX` pattern: keep survival time and event status aligned with the predictor matrix, create a prognosis object, select features, train a survival model, evaluate risk predictions, and retain the fitted workflow for later validation or deployment.
+Use routine blood counts, age and sex from the PMID37633276 workbook to predict overall survival. Compare five learners on the training set, then evaluate the selected learner on held-out cases.
 
 ## Data Requirements
 
-Store survival time and event status as metadata aligned row by row with predictors. Confirm event coding, time units, censoring definitions, and sample alignment before modeling. Performance estimates must come from data not used to select features, tune the learner, or define the risk cutoff.
+The repository includes `data/PMID37633276_DIA_plasmaproomic.xlsx`. Sheet **Table S1B** supplies the case IDs, blood counts, vital status and follow-up in days. Death is the event. Run the stages in order from the book directory.
 
 ## Step-by-step Workflow
 
-<!-- split-into-step-chunks -->
+### Environment and output
 
-The workflow is divided into short stages. Each note explains the purpose, key checks, and interpretation limits. Generated plots and tables appear directly below their code chunk.
-
-### Environment and Global Setup
-
-This section performs the core analysis for this stage. Review the output immediately below the code and confirm that data ranges, assumptions, and results match the study design.
+Load the modeling packages and set the destination for the two figures and fitted object.
 
 ````{r}
 #| label: module4-quickstart-01
@@ -24,24 +20,34 @@ This section performs the core analysis for this stage. Review the output immedi
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# =============================================================================
-# icare Package Vignette — Module 4: Survival / Prognosis Modeling (PrognosiX)
-# QUICK-START EDITION
-# =============================================================================
-# Audience : Users who want a trained, evaluated survival model without
-#            extensive benchmarking, SHAP, or DCA.
-# Dataset  : Replace Section 1
-#            with your own data.frame (time, status, predictors).
-# For advanced features (tuning, benchmarking, DCA, Shiny app), see
-# "04_module4_survival_ADVANCED.R".
-# =============================================================================
+#| fig-alt: 'Environment and output'
+set.seed(2025)
+OUT_DIR <- "./PrognosiX_Intro_Minimal"
+dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
-# ---------------------------------------------------------------------------
+module4_lib <- Sys.getenv("ICARE_MODULE4_LIB")
+if (nzchar(module4_lib)) .libPaths(c(module4_lib, .libPaths()))
+library(icare)
+library(mlr3)
+library(mlr3proba)
+library(survival)
+library(survminer)
+library(ggplot2)
+library(caret)
+library(readxl)
+
+# Helper to print a plot and save it as a PDF
+save_plot_pdf <- function(p, filename, width = 7, height = 5) {
+  print(p)
+  pdf(file.path(OUT_DIR, filename), width = width, height = height)
+  print(p)
+  dev.off()
+}
 ````
 
-### 0 Setup
+### Prepare the case cohort
 
-This section defines seeds, output paths, and dependencies. Update these paths and key parameters first when using new data.
+Align the predictor and outcome rows by case ID before creating the PrognosiX object.
 
 ````{r}
 #| label: module4-quickstart-02
@@ -51,26 +57,48 @@ This section defines seeds, output paths, and dependencies. Update these paths a
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 0. Setup
-# ---------------------------------------------------------------------------
-set.seed(2025)
-OUTPUT_DIR <- "./PrognosiX_QuickStart_Output"
-dir.create(OUTPUT_DIR, showWarnings = FALSE, recursive = TRUE)
+#| fig-alt: 'Prepare the case cohort'
+# 1. Load data and keep Case samples only
+raw_dis <- as.data.frame(read_excel("data/PMID37633276_DIA_plasmaproomic.xlsx", sheet = "Table S1B"))
+raw_dis <- raw_dis[!grepl("^KC", raw_dis$`Case ID`), ]
 
-# Load required packages
-library(icare)
-library(mlr3)
-library(mlr3proba)
-library(survival)
-library(survminer)
-library(ggplot2)
+feat_cols <- c(
+  "White blood cell count",
+  "Lymphocytes%", "Monocytes%", "Neutrophilic granulocyte%", "Eosinophil%", "Basophil%",
+  "Lymphocytes count", "Monocytes count", "Neutrophilic granulocyte count",
+  "Eosinophil count", "Basophil count",
+  "Red blood cell count", "Hemoglobin", "Hematocrit",
+  "Mean red blood cell volume", "Mean cell hemoglobin", "Mean corpuscular hemoglobin concentration",
+  "Red blood cell distribution width CV", "Red blood cell distribution width SD",
+  "Platelet count", "Mean platelet volume", "PCT", "Platelet volume distribution width"
+)
 
-# ---------------------------------------------------------------------------
+mat <- as.data.frame(lapply(raw_dis[, feat_cols], as.numeric))
+mat$age <- as.numeric(raw_dis$`Age at diagnosis`)
+mat$sex <- raw_dis$Gender
+rownames(mat) <- raw_dis$`Case ID`
+
+inf <- raw_dis[, c("Case ID", "Vital status", "Combined days to last followup or death")]
+rownames(inf) <- inf$`Case ID`
+inf$group  <- factor(ifelse(grepl("^HC", inf$`Case ID`), "Healthy Control", "Case"),
+                     levels = c("Healthy Control", "Case"))
+inf$time   <- as.numeric(inf$`Combined days to last followup or death`)
+inf$status <- ifelse(inf$`Vital status` == "Dead", 1, 0)
+
+keep_id <- rownames(inf)[inf$group == "Case"]
+inf <- inf[keep_id, , drop = FALSE]
+mat <- mat[keep_id, , drop = FALSE]
+mat$time   <- inf$time
+mat$status <- inf$status
+
+stat_obj <- CreateStatObject(clean.data = mat, info.data = inf,
+                             group_col = "group", na.action = "allow")
+prog <- Stat_to_PrognosiX(stat_obj, "time", "status", na_action = "omit", min_events = 10)
 ````
 
-### 1 Data Preparation
+### Split the cohort
 
-This section imports and organizes the data. Check dimensions and variable coding before continuing.
+Reserve the validation cases before screening predictors.
 
 ````{r}
 #| label: module4-quickstart-03
@@ -80,38 +108,19 @@ This section imports and organizes the data. Check dimensions and variable codin
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 1. Data Preparation
-# ---------------------------------------------------------------------------
-# Use the built-in veteran dataset
-veteran <- survival::veteran
-veteran$celltype <- as.character(veteran$celltype)
-
-# Separate features and metadata (time, status, clinical variables)
-# For this example, we treat all columns except "time" and "status" as features.
-# We move time/status to info.data via CreateStatObject.
-stat <- CreateStatObject(
-  raw.data = veteran,
-  clean.data = veteran,
-  group_col = NULL,   # no explicit grouping needed
-  na.action = "allow"
-)
-
-# Impute missing values (median/mode) before conversion
-stat <- stat_miss_processed(stat, impute_method = "median_mode")
-
-# Convert to PrognosiX – this automatically moves time/status to info.data
-# and keeps only numeric features in clean.data.
-prog <- Stat_to_PrognosiX(stat, "time", "status",
-                          na_action = "omit",
-                          min_events = 10,
-                          verbose = TRUE)
-
-# ---------------------------------------------------------------------------
+#| fig-alt: 'Split the cohort'
+# 2. Stratified 70/30 train/validation split first to avoid leakage
+task_full <- surv_extract_task(prog)
+train_idx <- as.vector(caret::createDataPartition(
+  task_full$data()[[task_full$target_names[2]]], p = 0.7, list = FALSE
+))
+train_task <- task_full$clone()$filter(train_idx)
+val_task   <- task_full$clone()$filter(setdiff(seq_len(task_full$nrow), train_idx))
 ````
 
-### 2 Feature Selection (Univariate + LASSO)
+### Select predictors
 
-This section selects candidate features. Consider effect size, stability, and biological plausibility rather than a single significance measure.
+Retain features selected by at least two of the three training-set methods.
 
 ````{r}
 #| label: module4-quickstart-04
@@ -121,27 +130,24 @@ This section selects candidate features. Consider effect size, stability, and bi
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 2. Feature Selection (Univariate + LASSO)
-# ---------------------------------------------------------------------------
+#| fig-alt: 'Select predictors'
+# 3. Feature selection on training set only
 feat_sel <- surv_feature_selection_multi(
-  object = prog,
-  methods = c("uni_cox", "lasso"),
-  p_threshold = 0.1,
-  combine = "union",
-  verbose = TRUE
+  object = train_task,
+  methods = c("uni_cox", "lasso", "enet"),
+  p_threshold = 0.05,
+  combine = "freq",
+  freq_cutoff = 2,
+  verbose = FALSE
 )
 selected_feats <- feat_sel$selected
-cat("Selected features:", paste(selected_feats, collapse = ", "), "\n")
-
-# Store selected features in the PrognosiX object
-prog@survival.var <- list(selected = selected_feats)
-
-# ---------------------------------------------------------------------------
+train_task$select(selected_feats)
+val_task$select(selected_feats)
 ````
 
-### 3 Train/Validation Split
+### Benchmark and fit the learner
 
-This section creates training and validation sets. Restrict feature selection and parameter estimation to the training set to prevent leakage.
+Compare candidates with repeated five-fold cross-validation and fit the highest-ranked learner.
 
 ````{r}
 #| label: module4-quickstart-05
@@ -151,22 +157,23 @@ This section creates training and validation sets. Restrict feature selection an
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 3. Train/Validation Split
-# ---------------------------------------------------------------------------
-task_full <- surv_extract_task(prog)$select(selected_feats)
-n <- task_full$nrow
-train_idx <- sample(n, floor(0.7 * n))
-val_idx   <- setdiff(seq_len(n), train_idx)
+#| fig-alt: 'Benchmark and fit the learner'
+# 4. Benchmark small-sample learners and fit the top model directly (no separate tuning)
+cand_ids <- c("surv.coxph", "surv.cv_glmnet", "surv.glmboost", "surv.aorsf", "surv.ranger")
+learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
 
-train_task <- task_full$clone()$filter(train_idx)
-val_task   <- task_full$clone()$filter(val_idx)
+rsmp_cv <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
+bmr <- surv_run_algorithm_benchmark(train_task, learners_list, resampling = rsmp_cv)
+save_plot_pdf(bmr$plot, "01_algorithm_benchmark.pdf", width = 8, height = 5)
 
-# ---------------------------------------------------------------------------
+best_id <- bmr$table$learner_id[1]
+best_lrn <- surv_get_learner(best_id, train_task)
+best_lrn$train(train_task)
 ````
 
-### 4 Train a Survival Random Forest
+### Evaluate held-out cases
 
-This section trains and compares candidate models. Select models using discrimination, calibration, stability, and clinical utility together.
+Compare concordance and inspect the validation Kaplan–Meier curves using the training median risk cutoff.
 
 ````{r}
 #| label: module4-quickstart-06
@@ -176,17 +183,22 @@ This section trains and compares candidate models. Select models using discrimin
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 4. Train a Survival Random Forest
-# ---------------------------------------------------------------------------
-learner <- surv_get_learner("surv.ranger", train_task)
-learner$train(train_task)
+#| fig-alt: 'Evaluate held-out cases'
+# 5. Evaluate C-index and plot validation KM curve using training median cutoff
+train_cindex <- best_lrn$predict(train_task)$score(msr("surv.cindex"))
+val_cindex   <- best_lrn$predict(val_task)$score(msr("surv.cindex"))
+cat(sprintf("Best: %s | Train C-index: %.4f | Val C-index: %.4f\n",
+            best_id, train_cindex, val_cindex))
 
-# ---------------------------------------------------------------------------
+cutoff <- median(best_lrn$predict(train_task)$crank, na.rm = TRUE)
+km_val <- surv_plot_risk_km(best_lrn, val_task, "custom",
+                            custom_cutoffs = cutoff, risk_table = TRUE)
+save_plot_pdf(km_val, "02_val_km_median.pdf", width = 7, height = 5)
 ````
 
-### 5 Evaluate on Validation Set
+### Save the fitted model
 
-This section performs the core analysis for this stage. Review the output immediately below the code and confirm that data ranges, assumptions, and results match the study design.
+Store the learner, its predictor schema and the training cutoff for reuse. See the [advanced chapter](module4-advanced.qmd) for tuning and deployment on the GBSG cohort.
 
 ````{r}
 #| label: module4-quickstart-07
@@ -196,123 +208,14 @@ This section performs the core analysis for this stage. Review the output immedi
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 5. Evaluate on Validation Set
-# ---------------------------------------------------------------------------
-# Apparent (training) performance
-train_perf <- surv_evaluate_model(learner, train_task)
-cat("Training C-index:", round(train_perf$surv.cindex, 4), "\n")
-
-# Validation performance
-val_pred <- learner$predict(val_task)
-val_cindex <- val_pred$score(msr("surv.cindex"))
-cat("Validation C-index:", round(val_cindex, 4), "\n")
-
-# ---------------------------------------------------------------------------
-````
-
-### 6 Risk Stratification and Kaplan‑Meier Plot
-
-This section creates exploratory and reporting figures. Plots appear below the code and are also saved as vector PDFs for publication.
-
-````{r}
-#| label: module4-quickstart-08
-#| cache: false
-#| echo: true
-#| message: false
-#| warning: false
-#| fig-show: hold
-#| out-width: '100%'
-# 6. Risk Stratification and Kaplan‑Meier Plot
-# ---------------------------------------------------------------------------
-# Determine optimal cutoff from training set
-pred_train <- learner$predict(train_task)
-cut_df <- as.data.frame(train_task$data())
-cut_df$risk <- pred_train$crank
-cutoff <- median(cut_df$risk, na.rm = TRUE)
-
-# Plot KM curves on the training set (median split)
-km_median <- surv_plot_risk_km(learner, train_task, "median", risk_table = TRUE)
-print(km_median)
-
-# Apply the same cutoff to the validation set
-km_val <- surv_plot_risk_km(learner, val_task,
-                            cutoff_method = "custom",
-                            custom_cutoffs = cutoff,
-                            risk_table = TRUE)
-print(km_val)
-
-# Save KM plots
-print(km_median)
-
-
-print(km_val)
-
-
-# ---------------------------------------------------------------------------
-````
-
-### 7 Predict Risk for New Patients
-
-This section applies the trained object to new samples. Validate input format, performance, and target population in an independent cohort before deployment.
-
-````{r}
-#| label: module4-quickstart-09
-#| cache: false
-#| echo: true
-#| message: false
-#| warning: false
-#| fig-show: hold
-#| out-width: '100%'
-# 7. Predict Risk for New Patients
-# ---------------------------------------------------------------------------
-# Store the best model in prog@best.model for deployment
+#| fig-alt: 'Save the fitted model'
+# 6. Save model
 prog@best.model <- list(
-  learner_id = "surv.ranger",
-  learner = learner,
+  learner_id = best_id,
+  learner = best_lrn,
   features = selected_feats,
   cutoff = cutoff,
-  decision_type = "binary",
   train_cols = train_task$feature_names
 )
-
-# Example new patient data
-new_patients <- data.frame(
-  celltype = c("smallcell", "adeno"),
-  karno    = c(60, 80),
-  diagtime = c(10, 5),
-  row.names = c("patient_1", "patient_2")
-)
-
-risk_scores <- predict_prognosix(prog, new_patients, impute = TRUE)
-pred_groups <- predict_risk_groups(prog, new_patients,
-                                   cutoff_method = "median",
-                                   return_scores = TRUE)
-
-cat("Risk scores:\n"); print(risk_scores)
-cat("Risk groups:\n"); print(pred_groups)
-
-# ---------------------------------------------------------------------------
-````
-
-### 8 Save the Model
-
-This section trains and compares candidate models. Select models using discrimination, calibration, stability, and clinical utility together.
-
-````{r}
-#| label: module4-quickstart-10
-#| cache: false
-#| echo: true
-#| message: false
-#| warning: false
-#| fig-show: hold
-#| out-width: '100%'
-# 8. Save the Model
-# ---------------------------------------------------------------------------
-saveRDS(prog, file = file.path(OUTPUT_DIR, "prog_obj_quickstart.rds"))
-
-cat("\n========================================\n")
-cat("Quick‑start pipeline completed successfully!\n")
-cat("Validation C-index:", round(val_cindex, 4), "\n")
-cat("Results saved in:", OUTPUT_DIR, "\n")
-cat("========================================\n")
+saveRDS(prog, file.path(OUT_DIR, "prog_intro_minimal.rds"))
 ````

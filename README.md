@@ -11,7 +11,8 @@ The book is source-first: Quarto pages, tutorial data, branding assets, and publ
 - `module1-*.qmd`: `Stat` data cleaning and exploratory analysis
 - `module2-*.qmd`: `Train_Model` classification modeling
 - `module3-*.qmd`: `Subtyping` unsupervised discovery and validation
-- `module4-*.qmd`: `PrognosiX` survival and prognostic modeling
+- `module4-quickstart.qmd`: overall survival with the PMID37633276 workbook
+- `module4-advanced.qmd`: recurrence-free survival with `survival::gbsg`, including the Shiny prediction app
 - `data/`: tutorial data used by the survival workflow
 - `.github/workflows/quarto-pages.yml`: PR build check and deployment from `docs`
 
@@ -38,3 +39,8 @@ For package behavior, function signatures, or defects, use the main [`icare` iss
 ## License and citation
 
 `icare` is licensed under GPL-3. Please cite the package as described on the book home page and in the official repository.
+
+The GBSG app source is in `shiny/module4/`. After running the advanced chapter, copy
+`PrognosiX_Output_new/Advanced_extensions_br/04_final_model/prog_obj_final.rds`
+to `shiny/module4/model.rds`. Start it with `shiny::runApp("shiny/module4")`.
+The bundled CSV contains three artificial profiles for testing the fitted model.

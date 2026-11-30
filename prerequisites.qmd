@@ -15,6 +15,19 @@ remotes::install_github(
 )
 ```
 
+For Module 4, install the pinned survival revision into a separate library. Run these commands from the book directory before rendering in the same R session. To render from a shell, set `ICARE_MODULE4_LIB` to that library’s absolute path. The publication workflow sets this automatically.
+
+```{r}
+#| eval: false
+module4_lib <- file.path(getwd(), ".ci", "module4-library")
+dir.create(module4_lib, recursive = TRUE, showWarnings = FALSE)
+remotes::install_github(
+  "Huaichao2018/Icare@0d631bbcf0c1ad9b232bc93b004110f7e8cda7b7",
+  lib = module4_lib, dependencies = TRUE, upgrade = "never"
+)
+Sys.setenv(ICARE_MODULE4_LIB = module4_lib)
+```
+
 The advanced chapters deliberately expose optional algorithms. Their chunks check or load packages only when a method needs them. If you do not need a particular method, you may skip that chunk and its optional dependency.
 
 ## Object and Workflow Map
@@ -29,7 +42,7 @@ flowchart LR
   F --> G[PrognosiX: survival modeling]
 ```
 
-Module 1 creates a reusable `Stat` object. Modules 2 and 3 convert that object into task-specific containers. Module 4 keeps survival time and event status in aligned metadata while the predictor matrix is processed independently. The saved object is part of the analysis record because it retains preprocessing and modeling state, not just the final predictions.
+Module 1 creates a reusable `Stat` object. Modules 2 and 3 convert that object into task-specific containers. The Module 4 quick start reads Table S1B in the bundled PMID37633276 workbook. The advanced chapter loads the GBSG cohort from the survival package. Module 4 keeps survival time and event status in aligned metadata while the predictor matrix is processed independently. The saved object is part of the analysis record because it retains preprocessing and modeling state, not just the final predictions.
 
 ## Repository Layout
 

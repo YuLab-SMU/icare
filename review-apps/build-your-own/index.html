@@ -29,8 +29,8 @@ saveRDS(preproc, &quot;apps/classification/preprocess.rds&quot;)
 # Subtyping: sub_obj must be a trained Subtyping object
 saveRDS(sub_obj, &quot;apps/subtyping/model.rds&quot;)
 
-# Survival: prog_obj must be a trained PrognosiX object
-saveRDS(prog_obj, &quot;apps/survival/model.rds&quot;)</code></pre></div><aside class="note"><strong>Reuse fitted preprocessing and retain every predictor</strong>If classification used scaling, transformations or imputation, reuse the object fitted during training. Do not fit preprocessing on new inputs or transform already transformed data a second time. Keep categorical predictors, such as sex, even when they are excluded from numeric scaling. Category values must match the training levels.</aside>
+# Survival: prog must be a trained PrognosiX object
+saveRDS(prog, &quot;apps/survival/model.rds&quot;)</code></pre></div><aside class="note"><strong>Reuse fitted preprocessing and retain every predictor</strong>If classification used scaling, transformations or imputation, reuse the object fitted during training. Do not fit preprocessing on new inputs or transform already transformed data a second time. Keep categorical predictors, such as sex, even when they are excluded from numeric scaling. Category values must match the training levels.</aside>
 <p>RDS objects may contain training records. Review their contents and data permissions before deployment. <strong>Do not place model files in <code>www/</code> or a public GitHub repository.</strong> The starter kit contains no project models or training data.</p></section><section id="structure" class="chapter"><div class="step">STEP 04</div><h2>Arrange files and create example inputs</h2><p>Use relative paths. Each application has its own directory, and its <code>app.R</code> reads the model from that directory. The survival template runs a prediction check at startup, so generate and review <code>www/example.csv</code> before launching it.</p><div class="codebox"><div class="codebar"><span>Project structure</span><button class="copy" data-copy="code-4" type="button">Copy code</button></div><pre><code id="code-4" data-language="text">icare-shiny-starter/
 ├── apps/
 │   ├── classification/
@@ -102,7 +102,7 @@ app &lt;- icare::launch_sub_deploy_app(
     citation = &quot;Replace with your study citation.&quot;
   )
 )
-app</code></pre></div><p><a href="downloads/icare-shiny-starter/apps/subtyping/app.R" download="app.R">Download this app.R ↓</a></p></details><details class="template" ><summary>Module 4 · Survival risk<span>app.R</span></summary><p>Includes the surv.ranger backend and the prognosis framework dependencies. Add the appropriate backend when using another survival learner. The startup check uses three artificial profiles.</p><div class="codebox"><div class="codebar"><span>apps/survival/app.R</span><button class="copy" data-copy="code-8" type="button">Copy code</button></div><pre><code id="code-8" data-language="R">library(shiny)
+app</code></pre></div><p><a href="downloads/icare-shiny-starter/apps/subtyping/app.R" download="app.R">Download this app.R ↓</a></p></details><details class="template" ><summary>Module 4 · Survival risk<span>app.R</span></summary><p>Includes the surv.glmboost backend and the prognosis framework dependencies. Add the appropriate backend when using another survival learner. The startup check uses three artificial profiles.</p><div class="codebox"><div class="codebar"><span>apps/survival/app.R</span><button class="copy" data-copy="code-8" type="button">Copy code</button></div><pre><code id="code-8" data-language="R">library(shiny)
 library(icare)
 library(shinydashboard)
 library(DT)
@@ -117,7 +117,7 @@ library(paradox)
 library(mlr3learners)
 library(tidyverse)
 library(data.table)
-library(ranger)
+library(mboost)
 library(survival)
 options(shiny.maxRequestSize = 10 * 1024^2)
 
@@ -168,7 +168,7 @@ shiny::runApp(&quot;apps/survival&quot;)
 deps[, c(&quot;Package&quot;, &quot;Version&quot;, &quot;Source&quot;)]
 required &lt;- c(&quot;mlr3&quot;, &quot;mlr3proba&quot;, &quot;mlr3tuning&quot;, &quot;mlr3tuningspaces&quot;,
   &quot;mlr3learners&quot;, &quot;mlr3extralearners&quot;, &quot;tidyverse&quot;, &quot;paradox&quot;,
-  &quot;data.table&quot;, &quot;survival&quot;, &quot;ranger&quot;)
+  &quot;data.table&quot;, &quot;survival&quot;, &quot;mboost&quot;)
 stopifnot(all(required %in% deps$Package))</code></pre></div><aside class="note"><strong>A deployment issue we encountered</strong>Module 4 initially loaded its interface but failed when calculating risk. Successive runtime checks reported missing <code>mlr3tuning</code>, <code>mlr3tuningspaces</code>, <code>mlr3learners</code> and <code>tidyverse</code>. The complete template declares these packages explicitly and runs a startup prediction check. The deployment script also checks that the prognosis dependencies appear in the manifest.</aside>
 <p>Record the R, icare and learner package versions and their installation sources. If you use <code>renv.lock</code>, update it after validation and keep it consistent with the local library. Avoid deploying a new model with a stale lockfile. The kit does not include a universal lockfile for all models.</p></section><section id="deploy" class="chapter"><div class="step">STEP 08</div><h2>Deploy to your own shinyapps.io account</h2><ol><li>Create a shinyapps.io account and note your <strong>account name</strong>.</li><li>Retrieve the account configuration command from the Tokens page and run it only in your local R console. Never put real tokens or secrets in app.R, GitHub, screenshots or documentation.</li><li>Confirm registration, then deploy the selected application from the kit root.</li></ol><div class="codebox"><div class="codebar"><span>R</span><button class="copy" data-copy="code-12" type="button">Copy code</button></div><pre><code id="code-12" data-language="R"># First run the setAccountInfo(...) command provided by your account page
 # in your local R console. This command lists registered accounts:

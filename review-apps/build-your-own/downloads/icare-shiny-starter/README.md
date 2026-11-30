@@ -21,5 +21,5 @@ Use the R environment in which you trained your models. Model objects and learne
 
 RDS objects may contain training records. Review their contents and data permissions before deployment. Do not put model files in www/ or a public GitHub repository.
 www/example.csv contains artificial marginal-quantile profiles for interface testing. It is not a validation dataset and may contain implausible combinations.
-The survival template includes ranger for the example surv.ranger model. Add the appropriate dependencies and revalidate when using a different learner.
+The survival template includes mboost for the GBSG surv.glmboost model. Add the appropriate dependencies and revalidate when using a different learner.
 Train models and fit preprocessing outside app.R. Do not refit scaling or imputation on each new input.

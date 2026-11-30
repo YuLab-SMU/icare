@@ -1,45 +1,405 @@
 # Module 4: Survival and Prognostic Modeling — Advanced
 
-<!-- icare-review-module4 -->
 ::: {.callout-tip}
 ## Try the interactive application
 
-[Open the standalone Shiny application](review-apps/module4/index.html). The page includes example inputs and a short guide; no local R installation is required.
+[Open the survival application and example CSV](review-apps/module4/index.html).
 :::
 
-
-Using the PMID37633276 example data, the advanced `PrognosiX` workflow keeps development and validation cohorts separate and covers univariable Cox and LASSO-based feature selection, survival-learner benchmarking, tuning, Kaplan–Meier risk groups, subgroup analysis, time-dependent AUC, calibration, nomograms, robustness checks, decision curves, SHAP, and deployment.
+Build and evaluate a recurrence-free survival model using the 686 breast cancer cases in `survival::gbsg`. This chapter extends the [quick start](module4-quickstart.qmd) with tuning, calibration, decision curves, sensitivity analysis, SurvSHAP and Shiny deployment.
 
 ## Important Notes
 
-The optional development check runs only when the referenced local package path exists; GitHub and installed-package users can leave it skipped. Main settings are in `OUTPUT_ROOT`, the analysis version, outcome definitions, and the data-import section. Fix the prediction horizons and clinical decision thresholds in the analysis plan before examining validation results.
+The GBSG endpoint combines recurrence and death. The 365- and 730-day horizons are measured from baseline. Feature selection and cutoff estimation use the training partition. The held-out partition is an internal validation cohort.
 
 ## Step-by-step Workflow
 
-The workflow is divided into short stages. Each note explains the purpose, key checks, and interpretation limits. Generated plots and tables appear directly below their code chunk.
+### Environment and output
 
-### About this chapter
+Create output folders and define the plot export helper.
 
-**Audience.** Advanced users building and validating a clinical survival model with all diagnostic and explanatory tools.
+````{r}
+#| label: module4-advanced-01
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Environment and output'
+module4_lib <- Sys.getenv("ICARE_MODULE4_LIB")
+if (nzchar(module4_lib)) .libPaths(c(module4_lib, .libPaths()))
+library(icare)
+library(mlr3)
+library(mlr3proba)
+library(mlr3viz)
+library(mlr3learners)
+library(survival)
+library(survminer)
+library(ggplot2)
+library(caret)
+library(dplyr)
+library(tidyr)
+library(patchwork)
+library(ggrepel)
+library(maxstat)
+library(dcurves)
+library(survex)
 
-**Input.** Reads `data/PMID37633276_DIA_plasmaproomic.xlsx` (sheet `Table S1B`) directly.
+set.seed(2025)
 
-The chapter runs end to end as one session:
+set_output_root("./PrognosiX_Output_new/Advanced_extensions_br")
 
-1. **CONFIG & Environment Setup**
-2. **Data Preparation (custom Excel data)**
-3. **Feature Selection (ONLY on training set)**
-4. **Algorithm Benchmarking & Hyperparameter Tuning**
-5. **Model Evaluation**
-6. **Robustness Analysis**
-7. **DCA & SHAP**
-8. **Save Final PrognosiX Object**
-9. **Deployment: Prediction for New Samples**
-10. **Final Report**
+sub_dir("01_data")
+sub_dir("02_feature_selection")
+sub_dir("03_model_selection")
+sub_dir("04_final_model")
+sub_dir("05_discrimination")
+sub_dir("06_calibration")
+sub_dir("07_clinical_utility")
+sub_dir("08_robustness")
+sub_dir("09_explainability")
+sub_dir("10_deployment")
+sub_dir("11_reporting")
 
-### 0 CONFIG & Environment Setup
+show_pdf <- function(p, dir_name, file, width = 8, height = 6) {
+  print(p)
+  pdf(file.path(sub_dir(dir_name), file), width = width, height = height)
+  print(p)
+  dev.off()
+  invisible(p)
+}
+````
 
-This section defines seeds, output paths, and dependencies. Update these paths and key parameters first when using new data.
+### Prepare the GBSG cohort
+
+Use follow-up in days and the binary recurrence-free survival endpoint.
+
+````{r}
+#| label: module4-advanced-02
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Prepare the GBSG cohort'
+# =============================================================================
+# 01_data  -  survival::gbsg (German Breast Cancer Study Group, 686 pts)
+# status: 1 = relapse or death, 0 = censored;  rfstime in days
+# =============================================================================
+raw <- survival::gbsg
+ids <- paste0("P", raw$pid)
+
+mat <- data.frame(
+  age    = raw$age,
+  meno   = ifelse(raw$meno == 1, "post", "pre"),
+  size   = raw$size,
+  grade  = raw$grade,
+  nodes  = raw$nodes,
+  pgr    = raw$pgr,
+  er     = raw$er,
+  hormon = ifelse(raw$hormon == 1, "yes", "no"),
+  row.names = ids
+)
+
+inf <- data.frame(
+  Case_ID         = ids,
+  Menopause       = mat$meno,
+  Hormone_therapy = mat$hormon,
+  Grade           = factor(paste0("G", raw$grade)),
+  Node_group      = ifelse(raw$nodes >= 4, "nodes_4plus", "nodes_1to3"),
+  row.names = ids
+)
+inf$group <- factor("Case", levels = c("Healthy Control", "Case"))
+inf$time  <- raw$rfstime                   # days
+inf$event <- as.integer(raw$status == 1)
+
+mat$time   <- inf$time
+mat$status <- inf$event
+
+stat_obj <- CreateStatObject(clean.data = mat, info.data = inf,
+                             group_col = "group", na.action = "allow")
+prog <- Stat_to_PrognosiX(stat_obj, "time", "status",
+                          na_action = "omit", min_events = 10, verbose = TRUE)
+
+# ---- Dataset-specific parameters used by the common tail --------------------
+subgroup_vars <- c("Menopause", "Hormone_therapy", "Grade", "Node_group")
+tp_early <- 365
+tp_main  <- 730
+fs_p     <- 0.2
+fs_top   <- 0.7
+fs_freq  <- 2
+app_title <- "Breast Cancer Recurrence-Free Survival Risk Predictor"
+app_cite  <- "Data: survival::gbsg (German Breast Cancer Study Group)."
+````
+
+### Split the cohort
+
+Reserve 30% of cases for validation and inspect the event distributions.
+
+````{r}
+#| label: module4-advanced-03
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Split the cohort'
+# =============================================================================
+# Train / validation split
+# =============================================================================
+task_full <- surv_extract_task(prog)
+train_idx <- caret::createDataPartition(task_full$data()[[task_full$target_names[2]]],
+                                        p = 0.7, list = FALSE)
+val_idx   <- setdiff(seq_len(task_full$nrow), train_idx)
+train_task <- task_full$clone()$filter(train_idx)
+val_task   <- task_full$clone()$filter(val_idx)
+
+show_pdf(autoplot(task_full,  type = "target") + ggtitle("Full cohort"),    "01_data", "cohort_km_full.pdf",       7, 5)
+show_pdf(autoplot(train_task, type = "target") + ggtitle("Training set"),   "01_data", "cohort_km_train.pdf",      7, 5)
+show_pdf(autoplot(val_task,   type = "target") + ggtitle("Validation set"), "01_data", "cohort_km_validation.pdf", 7, 5)
+print(surv_cohort_summary(task_full, time_unit = "days"))
+write.csv(surv_cohort_summary(task_full, time_unit = "days"),
+          file.path(sub_dir("01_data"), "task_full_cohort_summary.csv"), row.names = FALSE)
+````
+
+### Select features on the training set
+
+Compare Cox, penalized regression and forest-based screening. Apply the selected columns to both tasks.
+
+````{r}
+#| label: module4-advanced-04
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Select features on the training set'
+# =============================================================================
+# 02_feature_selection  (training set only)
+# =============================================================================
+feat_sel <- surv_feature_selection_multi(
+  object = train_task, freq_cutoff = fs_freq,
+  methods = c("uni_cox", "lasso", "rf_imp", "ridge", "enet"),
+  p_threshold = fs_p, top_ratio = fs_top, combine = "freq", verbose = TRUE
+)
+selected_feats <- feat_sel$selected
+cat("Selected features:", paste(selected_feats, collapse = ", "), "\n")
+write.csv(feat_sel$method_table,
+          file.path(sub_dir("02_feature_selection"), "feature_selection_methods.csv"), row.names = FALSE)
+
+consensus <- surv_plot_selection_consensus(feat_sel, palette_name = "Set3", save_plot = TRUE,
+                                           save_dir = sub_dir("02_feature_selection"))
+print(consensus$plot)
+
+step <- stepwise_variable_selection(prog, direction = "both")
+write.csv(data.frame(Features = step$selected_features),
+          file.path(sub_dir("02_feature_selection"), "stepwise_features.csv"), row.names = FALSE)
+
+univariate_screen <- surv_filter_features_clinical(
+  object = train_task, p_threshold = 0.5, include_clinical = FALSE
+)
+write.csv(univariate_screen$table,
+          file.path(sub_dir("02_feature_selection"), "univariate_cox_screen.csv"), row.names = FALSE)
+ggsave(file.path(sub_dir("02_feature_selection"), "predictor_outcome_association.pdf"),
+       univariate_screen$plot, width = 8, height = 6)
+print(univariate_screen$plot)
+
+# If too few features survive, uncomment the next line to skip selection:
+# selected_feats <- train_task$feature_names
+train_task$select(selected_feats)
+val_task$select(selected_feats)
+write.csv(as.data.frame(train_task$data()), file.path(sub_dir("01_data"), "training_data.csv"),   row.names = FALSE)
+write.csv(as.data.frame(val_task$data()),   file.path(sub_dir("01_data"), "validation_data.csv"), row.names = FALSE)
+````
+
+### Benchmark and tune survival learners
+
+Rank learners under repeated cross-validation and tune the winner. Bayesian tuning is saved separately.
+
+````{r}
+#| label: module4-advanced-05
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Benchmark and tune survival learners'
+# =============================================================================
+# 03_model_selection
+# =============================================================================
+cand_ids <- c("surv.coxph", "surv.cv_glmnet", "surv.glmboost", "surv.aorsf", "surv.ranger")
+learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
+
+rsmp_bench <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
+bmr <- surv_run_algorithm_benchmark(train_task, learners_list, resampling = rsmp_bench)
+show_pdf(bmr$plot, "03_model_selection", "algorithm_benchmark_boxplot.pdf", 8, 5)
+write.csv(bmr$table, file.path(sub_dir("03_model_selection"), "algorithm_benchmark.csv"), row.names = FALSE)
+
+best_id <- bmr$table$learner_id[1]
+cat("Best algorithm:", best_id, "\n")
+
+rsmp_tune <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
+tune <- surv_train_and_tune(
+  object = train_task, learner_id = best_id,
+  resampling = rsmp_tune, tuning_budget = 5, seed = 2025
+)
+best_lrn <- tune$learner
+
+rr_post_tune <- mlr3::resample(train_task, best_lrn$clone(deep = TRUE), rsmp_tune, store_models = FALSE)
+cv_cindex <- rr_post_tune$aggregate(mlr3::msr("surv.cindex"))
+cat("Post-tune CV C-index:", round(cv_cindex, 4),
+    "| Raw tuning best:", round(tune$cv_performance, 4), "\n")
+
+bayes_tune <- tune_with_bayes(train_task, best_id, tuning_budget = 30)
+saveRDS(bayes_tune, file.path(sub_dir("03_model_selection"), "bayes_tune.rds"))
+````
+
+### Save the final model
+
+Estimate the risk cutoff on the training set and save the fitted learner and schema.
+
+````{r}
+#| label: module4-advanced-06
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Save the final model'
+# =============================================================================
+# 04_final_model
+# =============================================================================
+best_lrn$predict_type <- "distr"
+
+cut_df <- as.data.frame(train_task$data())
+cut_df$risk <- best_lrn$predict(train_task)$crank
+cut_res <- surv_cutpoint(cut_df, time = "time", event = "status", variables = "risk")
+opt_cutoff <- cut_res$cutpoint$cutpoint
+
+prog@best.model <- list(
+  learner_id    = best_id,
+  learner       = best_lrn,
+  best_params   = tune$best_params,
+  cv_cindex     = cv_cindex,
+  features      = selected_feats,
+  cutoff        = opt_cutoff,
+  decision_type = "binary",
+  train_cols    = train_task$feature_names
+)
+prog@split.data <- list(train_idx = train_idx, val_idx = val_idx)
+saveRDS(prog, file.path(sub_dir("04_final_model"), "prog_obj_final.rds"))
+````
+
+### Assess discrimination
+
+Compare concordance on the two partitions.
+
+````{r}
+#| label: module4-advanced-07
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Assess discrimination'
+# =============================================================================
+# 05_discrimination
+# =============================================================================
+train_perf <- surv_evaluate_model(best_lrn, train_task,
+                                  measures = list(msr("surv.cindex"), msr("surv.graf")))
+val_cindex <- best_lrn$predict(val_task)$score(msr("surv.cindex"))
+cat("Training C-index:", round(train_perf$surv.cindex, 4), "| Validation C-index:", round(val_cindex, 4), "\n")
+
+perf_df <- data.frame(Dataset = c("Training", "Validation"),
+                      C_index = c(train_perf$surv.cindex, val_cindex))
+write.csv(perf_df, file.path(sub_dir("05_discrimination"), "performance.csv"), row.names = FALSE)
+show_pdf(ggplot(perf_df, aes(Dataset, C_index, fill = Dataset)) +
+           geom_col(width = 0.5) + geom_hline(yintercept = 0.5, linetype = "dashed") +
+           coord_cartesian(ylim = c(0.4, 1)) + theme_bw() + theme(legend.position = "none") +
+           labs(title = paste("C-index of", best_id), y = "C-index"),
+         "05_discrimination", "cindex_train_vs_val.pdf", 5, 5)
+````
+
+### Compare risk strata
+
+Apply each training cutoff to the validation cohort.
+
+````{r}
+#| label: module4-advanced-08
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Compare risk strata'
+# ---- Risk stratification (KM) ----
+km_train <- list(
+  Median     = surv_plot_risk_km(best_lrn, train_task, "median", risk_table = TRUE),
+  Tertile    = surv_plot_risk_km(best_lrn, train_task, "tertile"),
+  Quartile   = surv_plot_risk_km(best_lrn, train_task, "quartile"),
+  P_optimize = surv_plot_risk_km(best_lrn, train_task, "p_optimize", n_boot = 100, fraction = 0.7),
+  Maxstat    = surv_plot_risk_km(best_lrn, train_task, "maxstat", n_boot = 100, minprop = 0.3)
+)
+km_val <- lapply(km_train, function(k)
+  surv_plot_risk_km(best_lrn, val_task, cutoff_method = "custom", custom_cutoffs = get_cf(k)))
+
+for (m in names(km_train)) {
+  show_pdf(km_train[[m]], "05_discrimination", paste0("km_train_", tolower(m), ".pdf"))
+  show_pdf(km_val[[m]],   "05_discrimination", paste0("km_val_",   tolower(m), ".pdf"))
+}
+
+overview <- wrap_plots(lapply(names(km_train), function(m)
+  wrap_plots(km_train[[m]]$plot + ggtitle(paste(m, "- Training")),
+             km_val[[m]]$plot   + ggtitle(paste(m, "- Validation")), ncol = 2)), ncol = 1)
+show_pdf(overview, "05_discrimination", "km_all_cutoffs_overview.pdf", 16, 30)
+heat_train <- surv_plot_features_heatmap(train_task, prog = prog, title = "Training set",width = 8,
+                                         height = 6,
+                                         save_plot = TRUE, file_name = "risk_heatmap_train.pdf")
+heat_val   <- surv_plot_features_heatmap(val_task, prog = prog, title = "Validation set",width = 8,
+                                         height = 6,
+                                         save_plot = TRUE, file_name = "risk_heatmap_val.pdf")
+print(heat_train$plot)
+print(heat_val$plot)
+````
+
+### Inspect subgroup estimates
+
+Compare risk associations within the prespecified clinical subgroups.
+
+````{r}
+#| label: module4-advanced-09
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Inspect subgroup estimates'
+# ---- Subgroup forest plot (subgroup_vars defined in the data block) ----
+train_prog <- prog
+train_prog@clean.data    <- prog@clean.data[train_idx, , drop = FALSE]
+train_prog@info.data     <- prog@info.data[train_idx, , drop = FALSE]
+train_prog@survival.data <- prog@survival.data[train_idx, , drop = FALSE]
+forest <- surv_plot_subgroup_forest(
+  best_lrn, train_task,
+  subgroup_vars = subgroup_vars,
+  prog = train_prog, save_plot = TRUE,
+  save_dir = sub_dir("05_discrimination"), file_name = "subgroup_forest.pdf"
+)
+print(forest)
+````
+
+### Evaluate time-dependent AUC
+
+Inspect discrimination across follow-up times.
 
 ````{r}
 #| label: module4-advanced-10
@@ -49,48 +409,20 @@ This section defines seeds, output paths, and dependencies. Update these paths a
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 0. CONFIG & Environment Setup
-# ---------------------------------------------------------------------------
-set.seed(42)
-
-# Define version and output root
-VERSION <- "Advanced"
-OUTPUT_ROOT <- "./PrognosiX_Output"
-OUTPUT_DIR <- file.path(OUTPUT_ROOT, VERSION)
-
-# Load required packages
-library(icare)
-required_pkgs <- c("mlr3", "mlr3proba", "mlr3viz", "mlr3learners", 
-                   "survival", "survminer", "ggplot2", "caret", "dplyr",
-                   "tidyr", "rms", "risksetROC", "survex", "dcurves",
-                   "readxl", "patchwork", "ggrepel", "maxstat")
-missing_pkgs <- required_pkgs[!sapply(required_pkgs, requireNamespace, quietly = TRUE)]
-if (length(missing_pkgs)) install.packages(missing_pkgs)
-invisible(lapply(required_pkgs, library, character.only = TRUE))
-
-# Register OUTPUT_DIR with the package rather than defining a local sub_dir().
-# icare already ships sub_dir(); a local definition shadows it only inside this
-# script, so functions INSIDE the package that call sub_dir() themselves (e.g.
-# plot_tdROC_comparison(), plot_multitime_calibration()) would still resolve it
-# in the icare namespace and write to a session-temp directory. Calling
-# set_output_root() points both this script and the package at the same tree.
-set_output_root(OUTPUT_DIR)
-
-# Create version root and standard subfolders
-sub_dir()
-sub_dir("data")
-sub_dir("01_feature_selection")
-sub_dir("02_model")
-sub_dir("03_evaluation")
-sub_dir("04_robustness")
-sub_dir("05_xai")
-
-# ---------------------------------------------------------------------------
+#| fig-alt: 'Evaluate time-dependent AUC'
+# ---- Time-dependent AUC ----
+auc_train <- surv_plot_auc_cum_curve(list(best_lrn), train_task)
+auc_val   <- surv_plot_auc_cum_curve(list(best_lrn), val_task)
+show_pdf(auc_train$plot, "05_discrimination", "auc_cum_curve_train.pdf", 7, 5)
+show_pdf(auc_val$plot,   "05_discrimination", "auc_cum_curve_val.pdf",   7, 5)
+show_pdf(surv_plot_auc_inc_curve(best_lrn, val_task), "05_discrimination", "auc_inc_curve_val.pdf", 7, 5)
+show_pdf(surv_plot_comparison_auc(best_lrn, train_task, val_task),
+         "05_discrimination", "AUC_comparison.pdf", 8, 5)
 ````
 
-### 1 Data Preparation (custom Excel data)
+### Compare against a Cox reference
 
-This section imports and organizes the data. Check dimensions and variable coding before continuing.
+Assess the incremental discrimination of the selected learner.
 
 ````{r}
 #| label: module4-advanced-11
@@ -100,75 +432,33 @@ This section imports and organizes the data. Check dimensions and variable codin
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 1. Data Preparation (custom Excel data)
-# ---------------------------------------------------------------------------
-raw_dis <- as.data.frame(read_excel("data/PMID37633276_DIA_plasmaproomic.xlsx", sheet = "Table S1B"))
-raw_dis <- raw_dis[!grepl(x = raw_dis$`Case ID`, pattern = "^KC"), ]
+#| fig-alt: 'Compare against a Cox reference'
+# ---- Comparison with a Cox reference model ----
+cox_lrn <- surv_get_learner("surv.coxph", train_task)$train(train_task)
+event_times <- val_task$data()[[val_task$target_names[1]]][val_task$data()[[val_task$target_names[2]]] == 1]
 
-# Extract numeric features
-mat <- raw_dis[, c("White blood cell count", 
-                   "Lymphocytes%", "Monocytes%", "Neutrophilic granulocyte%", "Eosinophil%", 
-                   "Basophil%", "Lymphocytes count", "Monocytes count", "Neutrophilic granulocyte count", 
-                   "Eosinophil count", "Basophil count", "Red blood cell count", 
-                   "Hemoglobin", "Hematocrit", "Mean red blood cell volume", "Mean cell hemoglobin", 
-                   "Mean corpuscular hemoglobin concentration", "Red blood cell distribution width CV", 
-                   "Red blood cell distribution width SD", "Platelet count", "Mean platelet volume", 
-                   "PCT", "Platelet volume distribution width")]
-
-index <- grepl(x = raw_dis$`Case ID`, pattern = "^HC")
-
-inf <- raw_dis[, c("Case ID", "Sample type", "Plasma proteome ID", "Tissue proteome ID", 
-                   "Gender", "Age at diagnosis", "Tobacco smoking history", "Drinking history", 
-                   "Vital status", "Days to last followup", "Days until death", 
-                   "Combined days to last followup or death", "Progressive-free survival_Status", 
-                   "Progressive-free survival_Months", "Tumor location", "Tumor size (cm)", 
-                   "T-category", "Lymph node involvement", "Distant metastasis", 
-                   "TNM Stage", "Grade", "Morphology")]
-
-# The group label lives in `inf` ONLY -- see the Module 1 chapter for why.
-# Keeping it out of the feature matrix also frees its type: readable labels are
-# fine, and they become the Table 1 column headers.
-inf$group <- factor(ifelse(index, "Healthy Control", "Case"),
-                    levels = c("Healthy Control", "Case"))
-mat <- as.matrix(mat)
-storage.mode(mat) <- "numeric"
-
-rownames(mat) <- inf$`Case ID`
-rownames(inf) <- inf$`Case ID`
-mat <- as.data.frame(mat)
-mat$age <- inf$`Age at diagnosis`
-mat$sex <- inf$Gender
-
-inf$time <- inf$`Combined days to last followup or death`
-inf$event <- inf$`Vital status`
-inf$event <- ifelse(inf$event == "Dead", 1, 0)
-
-# Keep only disease samples (comparing against the label text, not a code --
-# the group column is a factor, so `== 1` would silently match nothing)
-inf <- inf[inf$group == "Case", ]
-mat <- mat[rownames(inf), ]
-mat$time <- inf$time
-mat$status <- inf$event
-
-stat_obj <- CreateStatObject(
-  clean.data = mat,
-  info.data = inf,
-  group_col = "group",
-  na.action = "allow"
+auc_tp <- surv_plot_auc_cum_timepoints(
+  learner1 = best_lrn, learner2 = cox_lrn, object = val_task,
+  labels = c(best_id, "surv.coxph"),
+  save_plot = TRUE, save_dir = sub_dir("05_discrimination")
 )
-cat("Stat object created.\n")
+print(auc_tp)
 
-prog <- Stat_to_PrognosiX(stat_obj, "time", "status",
-                          na_action = "omit",
-                          min_events = 10,
-                          verbose = TRUE)
-
-# ---------------------------------------------------------------------------
+cindex_cmp <- compare_models_cindex(best_lrn, cox_lrn, val_task, n_boot = 500)
+print(cindex_cmp)
+show_pdf(ggplot(data.frame(Model = c(best_id, "surv.coxph"),
+                           C_index = c(cindex_cmp$C_index_model1, cindex_cmp$C_index_model2)),
+                aes(Model, C_index, fill = Model)) +
+           geom_col(width = 0.5) + coord_cartesian(ylim = c(0.4, 1)) +
+           theme_bw() + theme(legend.position = "none") +
+           labs(title = "C-index comparison (validation)",
+                subtitle = paste("Paired bootstrap p =", signif(cindex_cmp$p.value, 3))),
+         "05_discrimination", "cindex_comparison.pdf", 5, 5)
 ````
 
-### 2 Feature Selection (ONLY on training set)
+### Predict from a validation table
 
-This section selects candidate features. Consider effect size, stability, and biological plausibility rather than a single significance measure.
+Exercise the external-data interface with the same held-out patients.
 
 ````{r}
 #| label: module4-advanced-12
@@ -178,207 +468,18 @@ This section selects candidate features. Consider effect size, stability, and bi
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 2. Feature Selection (ONLY on training set)
-# ---------------------------------------------------------------------------
-task_full <- surv_extract_task(prog)
-n <- task_full$nrow
-train_idx <- caret::createDataPartition(task_full$data()[[task_full$target_names[2]]],
-                                        p = 0.5, list = FALSE)
-val_idx <- setdiff(seq_len(n), train_idx)
-
-train_task <- task_full$clone()$filter(train_idx)
-val_task <- task_full$clone()$filter(val_idx)
-
-methods_to_run <- c("uni_cox", "lasso", "rf_imp", "ridge", "enet", "vimp")
-feat_sel <- surv_feature_selection_multi(
-  object = train_task,
-  methods = methods_to_run,
-  p_threshold = 0.1,
-  top_ratio = 0.5,
-  combine = "union",
-  verbose = TRUE
-)
-
-selected_feats <- feat_sel$selected
-cat("Selected features:", paste(selected_feats, collapse = ", "), "\n")
-write.csv(feat_sel$method_table,
-          file = file.path(sub_dir("01_feature_selection"), "feature_selection_methods.csv"),
-          row.names = FALSE)
-
-train_task <- train_task$select(selected_feats)
-val_task <- val_task$select(selected_feats)
-
-# Save train/validation data
-train_data <- as.data.frame(train_task$data())
-val_data <- as.data.frame(val_task$data())
-write.csv(train_data, file = file.path(sub_dir("data"), "training_data.csv"), row.names = FALSE)
-write.csv(val_data,   file = file.path(sub_dir("data"), "validation_data.csv"), row.names = FALSE)
-
-# ---------------------------------------------------------------------------
-# 2.1 Feature Selection Visualization
-# ---------------------------------------------------------------------------
-
-# 1. Prepare feature selection data
-df2 <- feat_sel$method_table
-
-# Algorithm order in the original figure
-method_cols <- c(
-  "uni_cox",
-  "lasso",
-  "ridge",
-  "enet",
-  "rf_imp",
-  "vimp"
-)
-
-# Calculate the number of algorithms selecting each feature
-df2$N_selected <- rowSums(
-  df2[, method_cols, drop = FALSE],
-  na.rm = TRUE
-)
-
-# Union: selected by at least one algorithm
-df2$Union <- df2$N_selected > 0
-
-# 2. Reshape data for plotting
-df_plot <- df2 %>%
-  arrange(desc(N_selected), Feature) %>%
-  mutate(
-    Feature = factor(
-      Feature,
-      levels = rev(unique(Feature))
-    )
-  ) %>%
-  dplyr::select(
-    Feature,
-    all_of(method_cols),
-    Union
-  ) %>%
-  pivot_longer(
-    cols = -Feature,
-    names_to = "Method",
-    values_to = "Selected"
-  ) %>%
-  mutate(
-    Method = factor(
-      Method,
-      levels = c(method_cols, "Union")
-    ),
-    FillGroup = case_when(
-      Method == "Union" & Selected ~ "Union",
-      Selected ~ "Selected",
-      TRUE ~ "Not selected"
-    ),
-    FillGroup = factor(
-      FillGroup,
-      levels = c(
-        "Selected",
-        "Union",
-        "Not selected"
-      )
-    )
-  )
-
-# 3. Plot heatmap
-p_feature <- ggplot(
-  df_plot,
-  aes(
-    x = Method,
-    y = Feature,
-    fill = FillGroup
-  )
-) +
-  geom_tile(
-    color = "white",
-    linewidth = 0.8,
-    width = 0.95,
-    height = 0.95
-  ) +
-  scale_fill_manual(
-    values = c(
-      "Selected" = "#40577E",
-      "Union" = "#D64B43",
-      "Not selected" = "#EAE9E6"
-    ),
-    breaks = c(
-      "Selected",
-      "Union",
-      "Not selected"
-    ),
-    labels = c(
-      "Selected by algorithm",
-      "Included in union",
-      "Not selected"
-    )
-  ) +
-  labs(
-    title = "Feature selection across algorithms",
-    x = NULL,
-    y = NULL,
-    fill = NULL,
-    tag = "A"
-  ) +
-  theme_classic(base_size = 11) +
-  theme(
-    plot.title = element_text(
-      size = 14,
-      hjust = 0.5
-    ),
-    plot.tag = element_text(
-      size = 18,
-      face = "bold"
-    ),
-    plot.tag.position = c(0, 1),
-    axis.text.x = element_text(
-      size = 10,
-      angle = 45,
-      hjust = 1,
-      vjust = 1,
-      color = "black"
-    ),
-    axis.text.y = element_text(
-      size = 10,
-      color = "black"
-    ),
-    axis.ticks = element_blank(),
-    axis.line = element_blank(),
-    legend.position = "left",
-    legend.text = element_text(size = 10),
-    legend.key.size = unit(0.8, "cm"),
-    plot.margin = margin(5, 5, 5, 5)
-  )
-
-print(p_feature)
-
-# 4. Export
-ggsave(
-  file.path(
-    sub_dir("01_feature_selection"),
-    "Feature_selection_across_algorithms.pdf"
-  ),
-  p_feature,
-  width = 6.5,
-  height = 4.5
-)
-
-ggsave(
-  file.path(
-    sub_dir("01_feature_selection"),
-    "Feature_selection_across_algorithms.png"
-  ),
-  p_feature,
-  width = 6.5,
-  height = 4.5,
-  dpi = 600
-)
-
-
-# ---------------------------------------------------------------------------
+#| fig-alt: 'Predict from a validation table'
+# ---- External-validation interface ----
+val_data_ext <- as.data.frame(task_full$data())[val_idx, selected_feats, drop = FALSE]
+val_data_ext$time   <- task_full$data()[[task_full$target_names[1]]][val_idx]
+val_data_ext$status <- task_full$data()[[task_full$target_names[2]]][val_idx]
+val_res <- surv_predict_on_validation(best_lrn, val_data_ext, train_task)
+cat("Validation C-index (raw data frame):", round(val_res$prediction$score(msr("surv.cindex")), 4), "\n")
 ````
 
-### 3 Algorithm Benchmarking & Hyperparameter Tuning
+### Assess calibration
 
-This section trains and compares candidate models. Select models using discrimination, calibration, stability, and clinical utility together.
+Inspect calibration curves and export grouped estimates and summary measures.
 
 ````{r}
 #| label: module4-advanced-13
@@ -388,32 +489,30 @@ This section trains and compares candidate models. Select models using discrimin
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 3. Algorithm Benchmarking & Hyperparameter Tuning
-# ---------------------------------------------------------------------------
-learners_list <- list(
-  surv_get_learner("surv.rpart",     train_task),
-  surv_get_learner("surv.cv_glmnet", train_task),
-  surv_get_learner("surv.ranger",    train_task)
-)
-set.seed(123)
-bmr1 <- surv_run_algorithm_benchmark(train_task, learners_list)
-dev.new()
-bmr2 <- surv_benchmark_learners(train_task, learner_ids = c("surv.rpart", "surv.ranger"), tune = FALSE)
-bmr2_summary <- surv_summarize_benchmark(bmr2)
-write.csv(bmr2_summary, file = file.path(sub_dir("02_model"), "algorithm_benchmark.csv"), row.names = FALSE)
+#| fig-alt: 'Assess calibration'
+# =============================================================================
+# 06_calibration
+# =============================================================================
+show_pdf(surv_plot_calibration(best_lrn, train_task),                      "06_calibration", "calibration_train.pdf")
+show_pdf(surv_plot_calibration(best_lrn, val_task),                        "06_calibration", "calibration_val.pdf")
+show_pdf(surv_plot_calibration(best_lrn, val_task, time_point = tp_early), "06_calibration", "calibration_val_early.pdf")
+show_pdf(surv_plot_comparison_calibration(best_lrn, train_task, val_task),
+         "06_calibration", "calibration_comparison.pdf")
 
-best_id <- "surv.ranger"
-tune <- surv_train_and_tune(train_task, best_id, tuning_budget = 25)
-best_lrn <- tune$learner
-cv_cindex <- tune$cv_performance
-cat("CV C-index after tuning:", round(cv_cindex, 4), "\n")
-
-# ---------------------------------------------------------------------------
+cal <- surv_calibration_metrics(best_lrn, val_task, n_bins = 10)
+print(cal$metrics)
+write.csv(data.frame(CITL = cal$CITL, Intercept = cal$calibration_intercept,
+                     Slope = cal$calibration_slope, ICI = cal$ICI, E50 = cal$E50,
+                     E90 = cal$E90, Emax = cal$Emax,
+                     Mean_Predicted = cal$expected_event_risk,
+                     Observed = cal$observed_event_risk, N = cal$n),
+          file.path(sub_dir("06_calibration"), "calibration_metrics.csv"), row.names = FALSE)
+write.csv(cal$calibration_data, file.path(sub_dir("06_calibration"), "grouped_calibration.csv"), row.names = FALSE)
 ````
 
-### 4 Model Evaluation
+### Evaluate clinical utility
 
-This section trains and compares candidate models. Select models using discrimination, calibration, stability, and clinical utility together.
+Plot net benefit, clinical impact and a training-set nomogram.
 
 ````{r}
 #| label: module4-advanced-14
@@ -423,139 +522,27 @@ This section trains and compares candidate models. Select models using discrimin
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 4. Model Evaluation
-# ---------------------------------------------------------------------------
-best_lrn$predict_type <- "distr"
-train_perf <- surv_evaluate_model(best_lrn, train_task,
-                                  measures = list(msr("surv.cindex"), msr("surv.graf")))
-cat("Training apparent C-index:", round(train_perf$surv.cindex, 4), "\n")
+#| fig-alt: 'Evaluate clinical utility'
+# =============================================================================
+# 07_clinical_utility
+# =============================================================================
+dca <- plot_dca_survival(list("Finalmodel" = best_lrn), val_task,
+                         eval_time = round(quantile(event_times, 0.5), 0),
+                         clin_range = c(0.05, 0.5), print_stats = TRUE)
+show_pdf(dca$plot, "07_clinical_utility", "dca_plot.pdf", 7, 5)
+write.csv(dca$table, file.path(sub_dir("07_clinical_utility"), "dca_table.csv"), row.names = FALSE)
 
-val_pred <- best_lrn$predict(val_task)
-val_cindex <- val_pred$score(msr("surv.cindex"))
-cat("Validation C-index:", round(val_cindex, 4), "\n")
-
-# Save performance metrics
-perf_df <- data.frame(
-  Dataset = c("Training", "Validation"),
-  C_index = c(train_perf$surv.cindex, val_cindex)
-)
-write.csv(perf_df, file = file.path(sub_dir("03_evaluation"), "performance.csv"), row.names = FALSE)
-
-# ---- 4.1 KM Curves ----
-# IMPORTANT: The following KM curves and the cutoff derived from the training set
-# are APPARENT (optimistic) performance. They are useful for internal exploration
-# but MUST be re‑evaluated on an independent validation set before reporting.
-pred_train <- best_lrn$predict(train_task)
-cut_df <- as.data.frame(train_task$data())
-cut_df$risk <- pred_train$crank
-
-# Compute optimal cutoff using multiple methods.
-# For publication, consider using 'maxstat' (Hothorn & Lausen, 2003) with
-# bootstrap resampling to obtain a stable, data‑driven threshold.
-# The 'p_optimize' method is also provided for historical consistency.
-cut_res <- tryCatch({
-  surv_cutpoint(cut_df, time = "time", event = "status", variables = "risk")
-}, error = function(e) {
-  warning("surv_cutpoint failed: ", e$message, ". Using median split.")
-  list(cutpoint = data.frame(cutpoint = median(cut_df$risk, na.rm = TRUE)))
-})
-opt_cutoff <- cut_res$cutpoint$cutpoint
-cat("Optimal cutoff (from surv_cutpoint):", round(opt_cutoff, 4), "\n")
-
-# Generate KM plots for different cutoff methods
-# Note: 'p_optimize' and 'maxstat' use bootstrap/maximally selected statistics
-# and are exploratory; their p‑values should not be used as confirmatory.
-km_median    <- surv_plot_risk_km(best_lrn, train_task, "median", risk_table = TRUE)
-km_tertile   <- surv_plot_risk_km(best_lrn, train_task, "tertile")
-km_quartile  <- surv_plot_risk_km(best_lrn, train_task, "quartile")
-km_p_optimize <- surv_plot_risk_km(best_lrn, train_task, "p_optimize",
-                                   n_boot = 100, fraction = 0.7)
-km_maxstat   <- surv_plot_risk_km(best_lrn, train_task, "maxstat",
-                                  n_boot = 100, minprop = 0.3)
-
-# Save training KM plots
-print(km_median)
-
-print(km_tertile)
-
-print(km_quartile)
-
-print(km_p_optimize)
-
-print(km_maxstat)
-
-# Apply a fixed cutoff (here we use the median from training) to the validation set
-train_cutoff <- get_cf(km_median)
-if (is.null(train_cutoff)) train_cutoff <- opt_cutoff
-km_val_fixed <- surv_plot_risk_km(best_lrn, val_task,
-                                  cutoff_method = "custom",
-                                  custom_cutoffs = train_cutoff,
-                                  risk_table = TRUE)
-
-print(km_val_fixed)
-
-# ---- 4.2 Subgroup Forest (FIXED: use subsetted prog) ----
-# Subset prog to training samples to match train_task rows
-train_prog <- prog
-train_prog@clean.data <- prog@clean.data[train_idx, , drop = FALSE]
-train_prog@info.data <- prog@info.data[train_idx, , drop = FALSE]
-train_prog@survival.data <- prog@survival.data[train_idx, , drop = FALSE]
-
-clinical_cols <- colnames(train_prog@info.data)
-# info.data names are normalised by CreateStatObject(): spaces and dots become
-# underscores. Passing the dotted spelling would make intersect() drop
-# everything except "Gender" and silently shrink the subgroup forest.
-candidate_vars <- c("Gender", "Tobacco_smoking_history", "Drinking_history", "TNM_Stage")
-subgroup_vars <- intersect(candidate_vars, clinical_cols)
-
-forest <- surv_plot_subgroup_forest(
-  learner = best_lrn,
-  object = train_task,
-  subgroup_vars = subgroup_vars,
-  prog = train_prog,
-  save_plot = TRUE,
-  save_dir = sub_dir("03_evaluation"),
-  file_name = "subgroup_forest.pdf"
-)
-print(forest)
-
-# ---- 4.3 Time-dependent AUC ----
-# Note: These are also apparent performance when computed on the training set.
-auc_train <- surv_plot_time_dependent_auc(best_lrn, train_task)
-auc_val   <- surv_plot_time_dependent_auc(best_lrn, val_task)
-auc_cmp   <- surv_plot_comparison_auc(best_lrn, train_task, val_task)
-ggsave(file.path(sub_dir("03_evaluation"), "AUC_comparison.pdf"), auc_cmp, width = 8, height = 5)
-
-# ---- 4.4 Calibration ----
-cal_train <- surv_plot_calibration(best_lrn, train_task, time_point = 50)
-cal_cmp   <- surv_plot_comparison_calibration(best_lrn, train_task, val_task, time_point = 50)
-ggsave(file.path(sub_dir("03_evaluation"), "Calibration_train.pdf"), cal_train, width = 8, height = 6)
-ggsave(file.path(sub_dir("03_evaluation"), "Calibration_comparison.pdf"), cal_cmp, width = 8, height = 6)
-
-# ---- 4.5 External Validation (using validation set) ----
-val_data_ext <- as.data.frame(task_full$data())[val_idx, selected_feats, drop = FALSE]
-val_data_ext$time <- task_full$data()[[task_full$target_names[1]]][val_idx]
-val_data_ext$status <- task_full$data()[[task_full$target_names[2]]][val_idx]
-val_res <- surv_predict_on_validation(best_lrn, val_data_ext, train_task)
-val_cindex_alt <- val_res$prediction$score(msr("surv.cindex"))
-cat("Validation C-index (alt):", round(val_cindex_alt, 4), "\n")
-
-# ---- 4.6 Nomogram ----
-# The revized surv_generate_nomogram now includes a proportional hazards test
-# (cox.zph) which will be printed to the console. If any variable violates
-# the PH assumption, a warning is shown.
+show_pdf(plot_clinical_impact(best_lrn, val_task, time_point = tp_main, n_boot = 100),
+         "07_clinical_utility", "clinical_impact.pdf", 8, 5)
 nom <- surv_generate_nomogram(train_task,
-                              selected_features = head(selected_feats, 5),
-                              time_points = c(12, 25, 38),
-                              time_unit = "months")
-# Nomogram is drawn; optionally save via pdf().
-
-# ---------------------------------------------------------------------------
+                              selected_features = head(selected_feats, 6),
+                              time_points = c(365, 1095, 1825),
+                              time_unit = "days")
 ````
 
-### 5 Robustness Analysis
+### Assess robustness
 
-This section tests sensitivity to sampling, censoring, and feature changes. Robust conclusions should remain similar under reasonable perturbations.
+Examine selection stability, ablation and sensitivity to sample size and censoring.
 
 ````{r}
 #| label: module4-advanced-15
@@ -565,30 +552,39 @@ This section tests sensitivity to sampling, censoring, and feature changes. Robu
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 5. Robustness Analysis
-# ---------------------------------------------------------------------------
+#| fig-alt: 'Assess robustness'
+# =============================================================================
+# 08_robustness
+# =============================================================================
 stab <- surv_analyze_feature_stability(train_task, "time", "status", n_repeat = 20, alpha = 1)
 cat("Stability index:", round(stab$stability_index, 4), "\n")
-ggsave(file.path(sub_dir("04_robustness"), "stability_plot.pdf"), stab$plot, width = 8, height = 6)
-write.csv(stab$frequencies, file.path(sub_dir("04_robustness"), "stability_frequencies.csv"), row.names = FALSE)
+show_pdf(stab$plot, "08_robustness", "stability_plot.pdf")
+write.csv(stab$frequencies, file.path(sub_dir("08_robustness"), "stability_frequencies.csv"), row.names = FALSE)
 
 abl <- surv_analyze_feature_ablation(train_task, best_id, selected_feats)
-ggsave(file.path(sub_dir("04_robustness"), "ablation_plot.pdf"), abl$plot, width = 8, height = 6)
-write.csv(abl$results, file.path(sub_dir("04_robustness"), "ablation_results.csv"), row.names = FALSE)
+show_pdf(abl$plot, "08_robustness", "ablation_plot.pdf")
+write.csv(abl$results, file.path(sub_dir("08_robustness"), "ablation_results.csv"), row.names = FALSE)
 
-sens_sample <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "sample_size")
-sens_censor <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "censoring")
-ggsave(file.path(sub_dir("04_robustness"), "sensitivity_sample.pdf"), sens_sample$plot, width = 8, height = 5)
-ggsave(file.path(sub_dir("04_robustness"), "sensitivity_censor.pdf"), sens_censor$plot, width = 8, height = 5)
-write.csv(sens_sample$results, file.path(sub_dir("04_robustness"), "sensitivity_sample.csv"), row.names = FALSE)
-write.csv(sens_censor$results, file.path(sub_dir("04_robustness"), "sensitivity_censor.csv"), row.names = FALSE)
+sens_n <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "sample_size")
+sens_c <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "censoring")
+show_pdf(sens_n$plot, "08_robustness", "sensitivity_sample.pdf", 8, 5)
+show_pdf(sens_c$plot, "08_robustness", "sensitivity_censor.pdf", 8, 5)
+write.csv(sens_n$results, file.path(sub_dir("08_robustness"), "sensitivity_sample.csv"), row.names = FALSE)
+write.csv(sens_c$results, file.path(sub_dir("08_robustness"), "sensitivity_censor.csv"), row.names = FALSE)
 
-# ---------------------------------------------------------------------------
+# Single event type in this dataset, so competing risks is off by default.
+run_cr <- FALSE
+if (run_cr) {
+  fg <- run_competing_risks(prog, cause = 1, tuning_budget = 20)
+  saveRDS(fg, file.path(sub_dir("08_robustness"), "competing_risks.rds"))
+  print(surv_plot_cif(fg, save_plot = TRUE, save_dir = sub_dir("08_robustness")))
+  print(surv_plot_cr_forest(fg, save_plot = TRUE, save_dir = sub_dir("08_robustness")))
+}
 ````
 
-### 6 DCA & SHAP
+### Explain validation predictions
 
-This section examines clinical utility and model explanations. Explanatory plots describe model behavior and do not establish causality.
+Summarize time-dependent SHAP values across the sampled validation cases.
 
 ````{r}
 #| label: module4-advanced-16
@@ -598,53 +594,27 @@ This section examines clinical utility and model explanations. Explanatory plots
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 6. DCA & SHAP
-# ---------------------------------------------------------------------------
-val_time <- val_task$data()[[val_task$target_names[1]]]
-val_status <- val_task$data()[[val_task$target_names[2]]]
-event_times <- val_time[val_status == 1]
-if (length(event_times) == 0) stop("No events in validation set.")
-eval_time <- round(quantile(event_times, 0.5, na.rm = TRUE), 0)
-if (eval_time < min(event_times)) eval_time <- min(event_times)
-cat("Using eval_time =", eval_time, "for DCA\n")
+#| fig-alt: 'Explain validation predictions'
+# =============================================================================
+# 09_explainability
+# =============================================================================
+n_top <- min(6, length(selected_feats))
+shap <- surv_explain_shap(best_lrn, val_task, type = "global",
+                          n_explain = min(100, val_task$nrow), n_background = 10, n_timepoints = 10,
+                          n_top_features = n_top, verbose = TRUE)
+show_pdf(shap$plots$bar_plot,  "09_explainability", "shap_global_bar.pdf")
+show_pdf(shap$plots$line_plot, "09_explainability", "shap_global_line.pdf")
+write.csv(shap$shap_long, file.path(sub_dir("09_explainability"), "shap_values_global.csv"), row.names = FALSE)
 
-dca_res <- plot_dca_survival(
-  learners = list("Tuned" = best_lrn),
-  object = val_task,
-  eval_time = eval_time,
-  clin_range = c(0.05, 0.5),
-  print_stats = TRUE
-)
-
-ggsave(file.path(sub_dir("05_xai"), "dca_plot.pdf"), dca_res$plot, width = 7, height = 5)
-write.csv(dca_res$table, file.path(sub_dir("05_xai"), "dca_table.csv"), row.names = FALSE)
-
-shap_global <- surv_explain_shap(
-  learner = best_lrn,
-  task = val_task,
-  type = "global",
-  n_explain = 30,
-  n_background = 10,
-  n_timepoints = 10,
-  n_top_features = 6,
-  verbose = TRUE
-)
-ggsave(file.path(sub_dir("05_xai"), "shap_global_bar.pdf"), shap_global$plots$bar_plot, width = 8, height = 6)
-if (!is.null(shap_global$plots$line_plot)) {
-  ggsave(file.path(sub_dir("05_xai"), "shap_global_line.pdf"), shap_global$plots$line_plot, width = 8, height = 6)
+for (m in c("beeswarm", "violin")) {
+  show_pdf(surv_plot_shap_beeswarm(shap, top_n = n_top, method = m, title = "Global SurvSHAP (validation set)"),
+           "09_explainability", paste0("shap_", m, ".pdf"), 9, 6)
 }
-write.csv(shap_global$shap_long, file.path(sub_dir("05_xai"), "shap_values_global.csv"), row.names = FALSE)
-
-beeswarm_plot <- surv_plot_shap_beeswarm(shap_global, top_n = 6, method = "beeswarm",
-                                         title = "Global SurvSHAP (validation set)")
-ggsave(file.path(sub_dir("05_xai"), "shap_beeswarm.pdf"), beeswarm_plot, width = 9, height = 6)
-
-# ---------------------------------------------------------------------------
 ````
 
-### 7 Save Final PrognosiX Object
+### Prepare the deployment model
 
-This section saves model objects, tables, and figures for reproducibility, review, and reuse.
+Save the validated PrognosiX object and configure the Shiny interface.
 
 ````{r}
 #| label: module4-advanced-17
@@ -654,33 +624,56 @@ This section saves model objects, tables, and figures for reproducibility, revie
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 7. Save Final PrognosiX Object
-# ---------------------------------------------------------------------------
-prog@best.model <- list(
-  learner_id = best_id,
-  learner = best_lrn,
-  best_params = tune$best_params,
-  cv_cindex = cv_cindex,
-  features = selected_feats,
-  cutoff = opt_cutoff,
-  decision_type = "binary",
-  train_cols = train_task$feature_names
-)
-prog@subgroup.risk <- list(
-  benchmark_table = bmr1$table,
-  stability = stab,
-  ablation = abl,
-  validation = list(cindex = val_cindex, n = val_task$nrow)
-)
-prog@split.data <- list(train_idx = train_idx, val_idx = val_idx)
-saveRDS(prog, file = file.path(sub_dir("data"), "prog_obj_final.rds"))
+#| fig-alt: 'Prepare the deployment model'
+# =============================================================================
+# 10_deployment
+# =============================================================================
+prog@subgroup.risk <- list(benchmark_table = bmr$table, stability = stab, ablation = abl,
+                           validation = list(cindex = val_cindex, n = val_task$nrow))
+saveRDS(prog, file.path(sub_dir("04_final_model"), "prog_obj_final.rds"))
 
-# ---------------------------------------------------------------------------
+manager <- New_Prog_Manager(prog)
+saveRDS(manager, file.path(sub_dir("10_deployment"), "prog_manager.rds"))
+
+use_app_theme_grey()
+set_prog_app_text(title = app_title, citation_text = app_cite)
+set_prog_app_theme(
+  primary_color = "#2c7fb8", background_color = "#f0f4f8", sidebar_color = "#e9ecef",
+  box_background = "#ffffff", label_color = "#2c7fb8",
+  run_button_gradient_start = "#2c7fb8", run_button_gradient_end = "#1d4e6e",
+  risk_high_color = "#d9534f", risk_medium_color = "#f0ad4e", risk_low_color = "#5cb85c",
+  table_header_color = "#2c7fb8", font_family = "Arial, sans-serif", font_size_base = 14
+)
 ````
 
-### 8 Deployment: Prediction for New Samples
+### Launch the Shiny application
 
-This section applies the trained object to new samples. Validate input format, performance, and target population in an independent cohort before deployment.
+Run this block in an interactive R session to start the prediction interface.
+
+````{r}
+#| label: module4-advanced-18
+#| cache: false
+#| echo: true
+#| message: false
+#| warning: false
+#| fig-show: hold
+#| out-width: '100%'
+#| fig-alt: 'Launch the Shiny application'
+if (interactive()) {
+  launch_prog_deploy_app(
+    manager,
+    var_dict = data.frame(Feature = selected_feats,
+                          Description = paste("Predictor", seq_along(selected_feats)),
+                          Units = "--"),
+    project_info = list(abstract = paste("Prognostic model trained on", train_task$nrow, "patients."),
+                        citation = app_cite)
+  )
+}
+````
+
+### Write the analysis report
+
+Export the model summary and R session information.
 
 ````{r}
 #| label: module4-advanced-19
@@ -690,88 +683,20 @@ This section applies the trained object to new samples. Validate input format, p
 #| warning: false
 #| fig-show: hold
 #| out-width: '100%'
-# 8. Deployment: Prediction for New Samples
-# ---------------------------------------------------------------------------
-# Instead of the veteran example, use actual rows from your training data
-# (or real new data) that contain all selected features.
-# For demonstration, we take the first 2 rows of the original feature matrix.
-#new_patients <- data.frame(
-#  Mean_corpuscular_hemoglobin_concentration = c(33, 34),
-#  Basophil_count = c(0.02, 0.03),
-#  Monocytes = c(0.6, 0.7),
-#  Neutrophilic_granulocyte = c(4.2, 5.1),
-#  Red_blood_cell_distribution_width_CV = c(12.3, 11.8),
-#  Mean_red_blood_cell_volume = c(89, 92),
-#  Lymphocytes_count = c(1.8, 2.1),
-#  Platelet_volume_distribution_width = c(12.0, 13.1),
-#  Lymphocytes = c(1.8, 2.1),   # note: this may be same as Lymphocytes_count? check your data
-#  Monocytes_count = c(0.6, 0.7),
-#  Neutrophilic_granulocyte_count = c(4.2, 5.1),
-#  Mean_platelet_volume = c(10.5, 11.0),
-#  row.names = c("patient_1", "patient_2")
-#)
-
-#risk_scores <- predict_prognosix(prog, new_patients, impute = TRUE)
-#pred_groups_med <- predict_risk_groups(prog, new_patients, cutoff_method = "median")
-#pred_groups_cus <- predict_risk_groups(prog, new_patients,
-#                                       cutoff_method = "custom",
-#                                       custom_cutoffs = opt_cutoff)
-#cat("Risk scores:\n"); print(risk_scores)
-#cat("Median groups:\n"); print(pred_groups_med)
-#cat("Custom groups:\n"); print(pred_groups_cus)
-
-manager <- New_Prog_Manager(prog)
-
-if (interactive()) {
-  use_app_theme_grey()
-  set_prog_app_text(
-    title = "Survival Risk Predictor",
-    citation_text = "Data: PMID37633276_DIA_plasmaproomic cohort."
-  )
-  set_prog_app_theme(
-    primary_color = "#2c7fb8", background_color = "#f0f4f8", sidebar_color = "#e9ecef",
-    box_background = "#ffffff", label_color = "#2c7fb8",
-    run_button_gradient_start = "#2c7fb8", run_button_gradient_end = "#1d4e6e",
-    risk_high_color = "#d9534f", risk_medium_color = "#f0ad4e", risk_low_color = "#5cb85c",
-    table_header_color = "#2c7fb8", font_family = "Arial, sans-serif", font_size_base = 14
-  )
-  launch_prog_deploy_app(
-    manager,
-    var_dict = data.frame(
-      Feature = selected_feats,
-      Description = paste("Predictor", seq_along(selected_feats)),
-      Units = rep("--", length(selected_feats))
-    ),
-    project_info = list(
-      abstract = paste("Prognostic model trained on", train_task$nrow, "patients."),
-      citation = "PMID37633276_DIA_plasmaproomic cohort."
-    )
-  )
-}
-
-# ---------------------------------------------------------------------------
-````
-
-### 9 Final Report
-
-This section saves model objects, tables, and figures for reproducibility, review, and reuse.
-
-````{r}
-#| label: module4-advanced-20
-#| cache: false
-#| echo: true
-#| message: false
-#| warning: false
-#| fig-show: hold
-#| out-width: '100%'
-# 9. Final Report
-# ---------------------------------------------------------------------------
-cat("\n========================================\n")
-cat("Module 4 (advanced, leakage‑free) finished successfully!\n")
-cat("Best model:", best_id,
-    "| CV C-index (training):", round(cv_cindex, 4),
-    "| Validation C-index:", round(val_cindex, 4), "\n")
-cat("Optimal cutoff:", round(opt_cutoff, 4), "\n")
-cat("All results saved under:", OUTPUT_DIR, "\n")
-cat("========================================\n")
+#| fig-alt: 'Write the analysis report'
+# =============================================================================
+# 011_reporting
+# =============================================================================
+write.csv(data.frame(best_model = best_id, cv_cindex_train = cv_cindex,
+                     cindex_validation = val_cindex, optimal_cutoff = opt_cutoff,
+                     n_train = train_task$nrow, n_validation = val_task$nrow,
+                     n_features = length(selected_feats)),
+          file.path(sub_dir("11_reporting"), "summary.csv"), row.names = FALSE)
+writeLines(c(paste("Best model:", best_id),
+             paste("CV C-index (training):", round(cv_cindex, 4)),
+             paste("Validation C-index:", round(val_cindex, 4)),
+             paste("Optimal cutoff:", round(opt_cutoff, 4)),
+             paste("Selected features:", paste(selected_feats, collapse = ", "))),
+           file.path(sub_dir("11_reporting"), "summary.txt"))
+capture.output(sessionInfo(), file = file.path(sub_dir("11_reporting"), "sessionInfo.txt"))
 ````
