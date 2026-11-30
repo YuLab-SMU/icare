@@ -16,6 +16,8 @@ _freeze/
 Figures/
 Module*_Output/
 PrognosiX*_Output/
+PrognosiX_Intro_Minimal/
+PrognosiX_Output_new/
 NRIDI_Manual_Results/
 .reasonix/
 reasonix.toml

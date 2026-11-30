@@ -47,7 +47,6 @@ book:
       chapters:
         - module4-quickstart.qmd
         - module4-advanced.qmd
-        - module4-pro.qmd
   search: true
   page-footer:
     left: "icare 1.0.1 · GPL-3"

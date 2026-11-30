@@ -30,6 +30,13 @@ jobs:
           path: .ci/icare
           fetch-depth: 0
 
+      - name: Check out the Module 4 package revision
+        uses: actions/checkout@v4
+        with:
+          repository: Huaichao2018/Icare
+          ref: 0d631bbcf0c1ad9b232bc93b004110f7e8cda7b7
+          path: .ci/icare-survival
+
       - name: Check out the archived DMwR source
         uses: actions/checkout@v4
         with:
@@ -110,6 +117,11 @@ jobs:
             "shapviz",
             "shiny",
             "shinydashboard",
+            "readxl",
+            "mboost",
+            "aorsf",
+            "kernelshap",
+            "survC1",
             "survex",
             "survminer",
             "testthat",
@@ -136,6 +148,14 @@ jobs:
 
           remotes::install_local(".ci/DMwR", dependencies = TRUE, upgrade = "never")
           remotes::install_local(".ci/icare", dependencies = TRUE, upgrade = "never")
+
+      - name: Install the Module 4 build in a separate library
+        shell: Rscript {0}
+        run: |
+          lib <- file.path(Sys.getenv("RUNNER_TEMP"), "icare-module4-lib")
+          dir.create(lib, recursive = TRUE, showWarnings = FALSE)
+          remotes::install_local(".ci/icare-survival", lib = lib, dependencies = FALSE, upgrade = "never")
+          cat("ICARE_MODULE4_LIB=", lib, "\n", sep = "", file = Sys.getenv("GITHUB_ENV"), append = TRUE)
 
       - name: Publish book to gh-pages
         uses: quarto-dev/quarto-actions/publish@v2

@@ -13,7 +13,7 @@ library(paradox)
 library(mlr3learners)
 library(tidyverse)
 library(data.table)
-library(ranger)
+library(mboost)
 library(survival)
 options(shiny.maxRequestSize = 10 * 1024^2)
 
