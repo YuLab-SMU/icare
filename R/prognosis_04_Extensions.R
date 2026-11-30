@@ -53,58 +53,6 @@ if (!exists(".surv_probe_learner_orig", inherits = FALSE)) {
   NULL
 }
 
-#' Smoke-test every learner (train + predict on simulated data)
-#'
-#' Unlike surv_list_learners(), this catches RUNTIME failures such as
-#' "'xgb.params' is not an exported object from 'namespace:xgboost'".
-#' @param ids Learner ids (default: whole registry).
-#' @return data.frame: id, status ("OK"/"FAILED"), c_index, problem, hint.
-#' @export
-surv_check_learners <- function(ids = NULL, n = 200, seed = 1) {
-  reg <- .surv_learner_registry()
-  ids <- ids %||% reg$id
-  set.seed(seed)
-  p <- 6
-  X <- matrix(stats::rnorm(n * p), n, p, dimnames = list(NULL, paste0("V", 1:p)))
-  lp <- 0.6 * X[, 1] - 0.5 * X[, 2]
-  tt <- stats::rexp(n, exp(lp) / 20)
-  cc <- stats::rexp(n, 1 / 40)
-  d <- data.frame(X, time = pmax(pmin(tt, cc), 0.01), status = as.integer(tt <= cc))
-  task <- surv_create_surv_task(d, "time", "status", id = "smoke")
-  tr <- seq_len(round(n * 0.75)); te <- setdiff(seq_len(n), tr)
-  
-  hint_for <- function(msg) {
-    if (grepl("xgb.params", msg, fixed = TRUE))
-      return("xgboost too old for installed mlr3extralearners/mlr3learners: install.packages('xgboost') (>= 3.1), restart R")
-    if (grepl("torch", msg, ignore.case = TRUE))
-      return("torch::install_torch()")
-    if (grepl("not registered", msg)) return("library(mlr3extralearners)")
-    if (grepl("needs package", msg)) return("mlr3extralearners::install_learners(<id>)")
-    ""
-  }
-  
-  rows <- lapply(ids, function(id) {
-    res <- tryCatch({
-      l <- surv_get_learner(id, task)
-      suppressWarnings(suppressMessages({
-        l$train(task, row_ids = tr)
-        pr <- l$predict(task, row_ids = te)
-        ci <- as.numeric(pr$score(mlr3::msr("surv.cindex")))
-      }))
-      list(ok = TRUE, ci = ci, msg = "")
-    }, error = function(e) {
-      list(ok = FALSE, ci = NA_real_,
-           msg = substr(gsub("\\s+", " ", conditionMessage(e)), 1, 200))
-    })
-    data.frame(id = id, status = if (res$ok) "OK" else "FAILED",
-               c_index = res$ci, problem = res$msg, hint = hint_for(res$msg),
-               stringsAsFactors = FALSE)
-  })
-  out <- do.call(rbind, rows)
-  print(out[, c("id", "status", "c_index", "problem")], row.names = FALSE)
-  invisible(out)
-}
-
 #' Install what is missing so that all learners can run
 #' @param ids Learner ids (default: whole registry).
 #' @param update_xgboost Reinstall xgboost when it lacks xgb.params().
