@@ -79,7 +79,7 @@ patients at prediction time.
 
 ## See icare in action
 
-Real output from the QUICKSTART vignettes on real clinical/omics data — click any figure to open the full walkthrough that produced it. The example dataset used throughout Modules 1, 2，3, and 4 ships with the package at `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`.
+These figures come from the published quick-start chapters. Click a figure to open the chapter that generated it. The quick starts use the bundled PMID37633276 workbook, and the Module 4 advanced chapter uses the German Breast Cancer Study Group (GBSG) cohort from `survival::gbsg`.
 
 <table>  
 <tr>  
@@ -87,22 +87,22 @@ Real output from the QUICKSTART vignettes on real clinical/omics data — click 
 
 **Module 1 · Data cleaning & exploration**
 
-![Grouped distribution plot](http://yulab-smu.top/icare/module1-quickstart_files/figure-html/module1-quickstart-05-1.png)
+[![Grouped distribution plot](https://leonardfei.github.io/Icare_test/module1-quickstart_files/figure-html/module1-quickstart-05-1.png)](https://leonardfei.github.io/Icare_test/module1-quickstart.html)
 
-![PCA plot](http://yulab-smu.top/icare/module1-quickstart_files/figure-html/module1-quickstart-05-2.png)
+[![PCA plot](https://leonardfei.github.io/Icare_test/module1-quickstart_files/figure-html/module1-quickstart-05-2.png)](https://leonardfei.github.io/Icare_test/module1-quickstart.html)
 
-Group-wise distributions and PCA ordination, straight out of `PlotGroupedDistribution()` / `PlotPCA()`. → [Quick-start chapter](https://yulab-smu.top/icare/module1-quickstart.html)
+Group-wise distributions and PCA ordination, straight out of `PlotGroupedDistribution()` / `PlotPCA()`. → [Quick-start chapter](https://leonardfei.github.io/Icare_test/module1-quickstart.html)
 
 </td>  
 <td width="50%" valign="top">
 
 **Module 2 · Classification modeling**
 
-![Cross-validation performance](http://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-05-1.png)
+[![Cross-validation performance](https://leonardfei.github.io/Icare_test/module2-quickstart_files/figure-html/module2-quickstart-05-1.png)](https://leonardfei.github.io/Icare_test/module2-quickstart.html)
 
-![Multi-model ROC curves](http://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-06-1.png)
+[![Multi-model ROC curves](https://leonardfei.github.io/Icare_test/module2-quickstart_files/figure-html/module2-quickstart-06-1.png)](https://leonardfei.github.io/Icare_test/module2-quickstart.html)
 
-`glmnet` / `rf` / `gbm` benchmarked head-to-head, then the winner's ROC via `PlotMultiROC()`. → [Quick-start chapter](https://yulab-smu.top/icare/module2-quickstart.html)
+`glmnet` / `rf` / `gbm` benchmarked head-to-head, then the winner's ROC via `PlotMultiROC()`. → [Quick-start chapter](https://leonardfei.github.io/Icare_test/module2-quickstart.html)
 
 </td>  
 </tr>  
@@ -111,28 +111,28 @@ Group-wise distributions and PCA ordination, straight out of `PlotGroupedDistrib
 
 **Module 3 · Unsupervised subtyping**
 
-![NMF consensus / rank selection](http://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-03-1.png)
+[![NMF consensus / rank selection](https://leonardfei.github.io/Icare_test/module3-quickstart_files/figure-html/module3-quickstart-03-1.png)](https://leonardfei.github.io/Icare_test/module3-quickstart.html)
 
-![t-SNE subtype visualization](http://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-04-1.png)
+[![t-SNE subtype visualization](https://leonardfei.github.io/Icare_test/module3-quickstart_files/figure-html/module3-quickstart-04-1.png)](https://leonardfei.github.io/Icare_test/module3-quickstart.html)
 
-NMF rank estimation and the resulting t-SNE embedding, colored by subtype. → [Quick-start chapter](https://yulab-smu.top/icare/module3-quickstart.html)
+NMF rank estimation and the resulting t-SNE embedding, colored by subtype. → [Quick-start chapter](https://leonardfei.github.io/Icare_test/module3-quickstart.html)
 
 </td>  
 <td width="50%" valign="top">
 
 **Module 4 · Survival & prognosis**
 
-![Kaplan-Meier risk stratification, training set](http://yulab-smu.top/icare/module4-quickstart_files/figure-html/module4-quickstart-08-1.png)
+[![Cross-validated concordance of five survival learners](https://leonardfei.github.io/Icare_test/module4-quickstart_files/figure-html/module4-quickstart-05-1.png)](https://leonardfei.github.io/Icare_test/module4-quickstart.html)
 
-![Kaplan-Meier risk stratification, validation set](http://yulab-smu.top/icare/module4-quickstart_files/figure-html/module4-quickstart-08-3.png)
+[![Held-out Kaplan–Meier curves using the training median risk cutoff](https://leonardfei.github.io/Icare_test/module4-quickstart_files/figure-html/module4-quickstart-06-1.png)](https://leonardfei.github.io/Icare_test/module4-quickstart.html)
 
-Median-split Kaplan–Meier curves from `surv_plot_risk_km()`, training vs. held-out validation. → [Quick-start chapter](https://yulab-smu.top/icare/module4-quickstart.html)
+Five learners are compared by repeated cross-validation. The selected model stratifies held-out cases using the median risk score from the training set. → [Quick-start chapter](https://leonardfei.github.io/Icare_test/module4-quickstart.html)
 
 </td>  
 </tr>  
 </table>
 
-👉 Every chapter above (and their **ADVANCED** counterparts) is runnable end-to-end in the [online book](https://yulab-smu.top/icare/) — code, console output, and figures are shown together, chunk by chunk.
+👉 Every chapter above (and their **ADVANCED** counterparts) is runnable end-to-end in the [online book](https://leonardfei.github.io/Icare_test/) — code, console output, and figures are shown together, chunk by chunk.
 
 ---
 
@@ -147,46 +147,46 @@ The QUICKSTART chapters get you a result in minutes — the **ADVANCED** chapter
 
 **Module 1 · Advanced — publication figures**
 
-![PCA with confidence ellipses, publication style](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-14-1.png)
+[![PCA with confidence ellipses, publication style](https://leonardfei.github.io/Icare_test/module1-advanced_files/figure-html/module1-advanced-14-1.png)](https://leonardfei.github.io/Icare_test/module1-advanced.html)
 
-![AUC vs. p-value feature triage](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-1.png)
+[![AUC vs. p-value feature triage](https://leonardfei.github.io/Icare_test/module1-advanced_files/figure-html/module1-advanced-17-1.png)](https://leonardfei.github.io/Icare_test/module1-advanced.html)
 
-![Top-DEG feature heatmap with clinical annotation](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-2.png)
+[![Top-DEG feature heatmap with clinical annotation](https://leonardfei.github.io/Icare_test/module1-advanced_files/figure-html/module1-advanced-17-2.png)](https://leonardfei.github.io/Icare_test/module1-advanced.html)
 
-![Per-feature ROC curves for the top DEGs](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-3.png)
+[![Per-feature ROC curves for the top DEGs](https://leonardfei.github.io/Icare_test/module1-advanced_files/figure-html/module1-advanced-17-3.png)](https://leonardfei.github.io/Icare_test/module1-advanced.html)
 
-![Radar chart of group-mean feature shifts](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-4.png)
+[![Radar chart of group-mean feature shifts](https://leonardfei.github.io/Icare_test/module1-advanced_files/figure-html/module1-advanced-17-4.png)](https://leonardfei.github.io/Icare_test/module1-advanced.html)
 
-Annotated PCA, AUC/p-value feature triage, annotated heatmaps, per-feature ROCs, radar charts, and a manuscript-ready "Table 1" — all in one script. → [Advanced chapter](https://yulab-smu.top/icare/module1-advanced.html)
+Annotated PCA, AUC/p-value feature triage, annotated heatmaps, per-feature ROCs, radar charts, and a manuscript-ready "Table 1" — all in one script. → [Advanced chapter](https://leonardfei.github.io/Icare_test/module1-advanced.html)
 
 </td>  
 <td width="50%" valign="top">
 
 **Module 2 · Advanced — benchmarking & explainability**
 
-![RFE feature-selection profile plot](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-15-1.png)
+[![RFE feature-selection profile plot](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-15-1.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![Logistic diagnostic benchmark](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-16-1.png)
+[![Logistic diagnostic benchmark](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-16-1.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![Cross-validated training comparison across algorithms](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-18-1.png)
+[![Cross-validated training comparison across algorithms](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-18-1.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![Top model AUC comparison across algorithms](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-19-1.png)
+[![Top model AUC comparison across algorithms](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-19-1.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![DALEX model-performance profile](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-23-1.png)
+[![DALEX model-performance profile](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-23-1.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![Global SHAP beeswarm explanation](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-23-3.png)
+[![Global SHAP beeswarm explanation](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-23-3.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![Two-model ROC comparison with 95% CI](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-47.png)
+[![Two-model ROC comparison with 95% CI](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-24-47.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![Integrated Discrimination Improvement (IDI) curve](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-48.png)
+[![Integrated Discrimination Improvement (IDI) curve](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-24-48.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![NRI reclassification heatmap between risk categories](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-49.png)
+[![NRI reclassification heatmap between risk categories](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-24-49.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![NRI reclassification counts (up / down)](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-50.png)
+[![NRI reclassification counts (up / down)](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-24-50.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-![NRI as a function of the risk threshold](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-52.png)
+[![NRI as a function of the risk threshold](https://leonardfei.github.io/Icare_test/module2-advanced_files/figure-html/module2-advanced-24-52.png)](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
-RFE/GA/SA consensus feature selection, a 9-algorithm benchmark, ensembling, Bayesian tuning, SHAP/DALEX explanations, decision thresholds, and NRI/IDI reclassification analysis. → [Advanced chapter](https://yulab-smu.top/icare/module2-advanced.html)
+RFE/GA/SA consensus feature selection, a 9-algorithm benchmark, ensembling, Bayesian tuning, SHAP/DALEX explanations, decision thresholds, and NRI/IDI reclassification analysis. → [Advanced chapter](https://leonardfei.github.io/Icare_test/module2-advanced.html)
 
 </td>  
 </tr>  
@@ -195,38 +195,38 @@ RFE/GA/SA consensus feature selection, a 9-algorithm benchmark, ensembling, Baye
 
 **Module 3 · Advanced — three-way clustering validation**
 
-![K-means and LPA clustering diagnostics](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-13-1.png)
+[![K-means and LPA clustering diagnostics](https://leonardfei.github.io/Icare_test/module3-advanced_files/figure-html/module3-advanced-13-1.png)](https://leonardfei.github.io/Icare_test/module3-advanced.html)
 
-![NMF rank estimation](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-14-1.png)
+[![NMF rank estimation](https://leonardfei.github.io/Icare_test/module3-advanced_files/figure-html/module3-advanced-14-1.png)](https://leonardfei.github.io/Icare_test/module3-advanced.html)
 
-![t-SNE embedding colored by LPA subtype](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-19-1.png)
+[![t-SNE embedding colored by LPA subtype](https://leonardfei.github.io/Icare_test/module3-advanced_files/figure-html/module3-advanced-19-1.png)](https://leonardfei.github.io/Icare_test/module3-advanced.html)
 
-![t-SNE embedding colored by clinical outcome](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-19-2.png)
+[![t-SNE embedding colored by clinical outcome](https://leonardfei.github.io/Icare_test/module3-advanced_files/figure-html/module3-advanced-19-2.png)](https://leonardfei.github.io/Icare_test/module3-advanced.html)
 
-![Cross-method agreement (Adjusted Rand Index)](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-21-1.png)
+[![Cross-method agreement (Adjusted Rand Index)](https://leonardfei.github.io/Icare_test/module3-advanced_files/figure-html/module3-advanced-21-1.png)](https://leonardfei.github.io/Icare_test/module3-advanced.html)
 
-K-means, LPA, and NMF cross-validated against each other (Adjusted Rand Index), with marker heatmaps, silhouettes, and an alluvial agreement diagram. → [Advanced chapter](https://yulab-smu.top/icare/module3-advanced.html)
+K-means, LPA, and NMF cross-validated against each other (Adjusted Rand Index), with marker heatmaps, silhouettes, and an alluvial agreement diagram. → [Advanced chapter](https://leonardfei.github.io/Icare_test/module3-advanced.html)
 
 </td>  
 <td width="50%" valign="top">
 
 **Module 4 · Advanced — robust survival modeling**
 
-![Survival-learner algorithm benchmark](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-13-1.png)
+[![Cross-validated concordance of GBSG survival learners](https://leonardfei.github.io/Icare_test/module4-advanced_files/figure-html/module4-advanced-05-1.png)](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
-![Kaplan-Meier median-split risk stratification](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-1.png)
+[![GBSG validation Kaplan–Meier curves using the training median cutoff](https://leonardfei.github.io/Icare_test/module4-advanced_files/figure-html/module4-advanced-08-2.png)](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
-![Kaplan-Meier tertile risk stratification](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-2.png)
+[![GBSG training Kaplan–Meier curves using tertile cutoffs](https://leonardfei.github.io/Icare_test/module4-advanced_files/figure-html/module4-advanced-08-3.png)](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
-![Validation-set KM with the training-derived cutoff](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-6.png)
+[![GBSG validation Kaplan–Meier curves using the training tertile cutoffs](https://leonardfei.github.io/Icare_test/module4-advanced_files/figure-html/module4-advanced-08-4.png)](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
-![Subgroup forest plot](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-7.png)
+[![GBSG subgroup forest plot](https://leonardfei.github.io/Icare_test/module4-advanced_files/figure-html/module4-advanced-09-1.png)](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
-![Feature-selection stability across resamples](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-15-1.png)
+[![GBSG feature-selection stability across resamples](https://leonardfei.github.io/Icare_test/module4-advanced_files/figure-html/module4-advanced-15-1.png)](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
-![Feature-ablation robustness check](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-15-2.png)
+[![GBSG feature-ablation sensitivity](https://leonardfei.github.io/Icare_test/module4-advanced_files/figure-html/module4-advanced-15-3.png)](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
-Strict train/validation split, algorithm benchmarking, subgroup forests, time-dependent AUC, calibration, nomograms, stability/ablation checks, DCA, and survival SHAP. → [Advanced chapter](https://yulab-smu.top/icare/module4-advanced.html)
+The GBSG workflow benchmarks survival learners, applies training-derived cutoffs to held-out cases, and examines subgroup estimates, feature stability, and ablation. The chapter also covers time-dependent AUC, calibration, decision curves, and survival SHAP. → [Advanced chapter](https://leonardfei.github.io/Icare_test/module4-advanced.html)
 
 </td>  
 </tr>  
