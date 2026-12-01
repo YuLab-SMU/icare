@@ -15,14 +15,15 @@ remotes::install_github(
 )
 ```
 
-For Module 4, install the pinned survival revision into a separate library. Run these commands from the book directory before rendering in the same R session. To render from a shell, set `ICARE_MODULE4_LIB` to that library’s absolute path. The publication workflow sets this automatically.
+For Module 4, install the pinned revision from the official icare repository into a separate library. Run these commands from the book directory before rendering in the same R session. To render from a shell, set `ICARE_MODULE4_LIB` to that library’s absolute path. The publication workflow sets this automatically.
 
 ```{r}
 #| eval: false
+install.packages("GGally")
 module4_lib <- file.path(getwd(), ".ci", "module4-library")
 dir.create(module4_lib, recursive = TRUE, showWarnings = FALSE)
 remotes::install_github(
-  "Huaichao2018/Icare@0d631bbcf0c1ad9b232bc93b004110f7e8cda7b7",
+  "YuLab-SMU/icare@7f41a51a79d0ef407fa50472c406fdf257536f0b",
   lib = module4_lib, dependencies = TRUE, upgrade = "never"
 )
 Sys.setenv(ICARE_MODULE4_LIB = module4_lib)

@@ -33,8 +33,8 @@ jobs:
       - name: Check out the Module 4 package revision
         uses: actions/checkout@v4
         with:
-          repository: Huaichao2018/Icare
-          ref: 0d631bbcf0c1ad9b232bc93b004110f7e8cda7b7
+          repository: YuLab-SMU/icare
+          ref: 7f41a51a79d0ef407fa50472c406fdf257536f0b
           path: .ci/icare-survival
 
       - name: Check out the archived DMwR source
@@ -118,6 +118,7 @@ jobs:
             "shiny",
             "shinydashboard",
             "readxl",
+            "GGally",
             "mboost",
             "aorsf",
             "kernelshap",
@@ -162,7 +163,8 @@ jobs:
           library(icare, lib.loc = lib)
           stopifnot(
             normalizePath(find.package("icare")) == normalizePath(file.path(lib, "icare")),
-            "surv_cohort_summary" %in% getNamespaceExports("icare")
+            "surv_cohort_summary" %in% getNamespaceExports("icare"),
+            requireNamespace("GGally", quietly = TRUE)
           )
           cat("ICARE_MODULE4_LIB=", lib, "\n", sep = "", file = Sys.getenv("GITHUB_ENV"), append = TRUE)
 
