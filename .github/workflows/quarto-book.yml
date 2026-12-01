@@ -154,7 +154,16 @@ jobs:
         run: |
           lib <- file.path(Sys.getenv("RUNNER_TEMP"), "icare-module4-lib")
           dir.create(lib, recursive = TRUE, showWarnings = FALSE)
-          remotes::install_local(".ci/icare-survival", lib = lib, dependencies = FALSE, upgrade = "never")
+          # Both source trees can report the same package version.
+          remotes::install_local(
+            ".ci/icare-survival", lib = lib, dependencies = FALSE,
+            upgrade = "never", force = TRUE
+          )
+          library(icare, lib.loc = lib)
+          stopifnot(
+            normalizePath(find.package("icare")) == normalizePath(file.path(lib, "icare")),
+            "surv_cohort_summary" %in% getNamespaceExports("icare")
+          )
           cat("ICARE_MODULE4_LIB=", lib, "\n", sep = "", file = Sys.getenv("GITHUB_ENV"), append = TRUE)
 
       - name: Publish book to gh-pages
