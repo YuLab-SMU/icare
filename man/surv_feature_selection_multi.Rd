@@ -2,77 +2,111 @@
 % Please edit documentation in R/prognosis_02_framework.R
 \name{surv_feature_selection_multi}
 \alias{surv_feature_selection_multi}
-\title{Multi-strategy feature selection for survival analysis}
+\title{Perform Multi-Method Feature Selection for Survival Analysis}
 \usage{
 surv_feature_selection_multi(
   object,
-  methods = c("uni_cox", "lasso", "rf_imp", "vimp"),
+  methods = c("uni_cox", "lasso", "ridge", "enet", "rf_imp", "xgb_imp", "boruta",
+    "stepwise", "stab_sel"),
   p_threshold = 0.05,
+  p_adjust_method = c("BH", "BY", "none"),
   top_ratio = 0.5,
   combine = c("union", "intersection", "freq"),
-  freq_cutoff = 2,
+  freq_cutoff = 2L,
+  glmnet_lambda = c("min", "1se"),
   verbose = TRUE,
-  use_boruta = FALSE
+  use_boruta = FALSE,
+  seed = 2026L,
+  nfolds = 5L,
+  stability_reps = 50L,
+  stability_cutoff = 0.6,
+  min_complete_fraction = 0.5,
+  max_step_features = 20L,
+  ntree = 500L,
+  xgb_nrounds = 100L,
+  xgb_eta = 0.03,
+  xgb_nthread = 1L,
+  boruta_max_runs = 100L,
+  keep_results = FALSE,
+  keep_diagnostics = FALSE
 )
 }
 \arguments{
-\item{object}{A \code{PrognosiX} object or a \code{TaskSurv} (mlr3 survival task).}
+\item{object}{A PrognosiX object or mlr3 TaskSurv object.}
 
-\item{methods}{Character vector of method names to apply. Available methods:
-\describe{
-  \item{\code{"uni_cox"}}{Univariate Cox regression; keeps features with p < \code{p_threshold}.}
-  \item{\code{"lasso"}}{LASSO penalized Cox (alpha = 1, lambda.min).}
-  \item{\code{"ridge"}}{Ridge penalized Cox (alpha = 0, lambda.min).}
-  \item{\code{"enet"}}{Elastic net (alpha = 0.5, lambda.min).}
-  \item{\code{"rf_imp"}}{Random forest (ranger) permutation importance; keeps top \code{top_ratio} features.}
-  \item{\code{"rfsrc_imp"}}{Random survival forest (randomForestSRC) importance; keeps top \code{top_ratio}.}
-  \item{\code{"xgb_imp"}}{XGBoost gain importance; keeps top \code{top_ratio}.}
-  \item{\code{"vimp"}}{VIMP variable importance from \code{randomForestSRC::vimp} (recommended).}
-  \item{\code{"boruta"}}{Boruta wrapper algorithm (requires \code{Boruta} package; disabled by default).}
-  \item{\code{"stepwise"}}{Stepwise Cox regression (both directions, AIC). Only for low-dimensional data (p < 30).}
-  \item{\code{"stab_sel"}}{Stability selection using \code{c060::stabpath} with Lasso.}
-}}
+\item{methods}{Character vector of feature-selection methods.}
 
-\item{p_threshold}{Numeric. P-value threshold for univariate Cox (default 0.05).}
+\item{p_threshold}{Adjusted p-value threshold for univariate Cox.}
 
-\item{top_ratio}{Numeric. For importance-based methods (RF, XGBoost, VIMP), keep this proportion of top features (default 0.5).}
+\item{p_adjust_method}{Multiple-testing correction method.}
 
-\item{combine}{Character. How to combine results from different methods:
-\itemize{
-  \item \code{"union"} - take union of all selected feature sets.
-  \item \code{"intersection"} - take intersection (common features).
-  \item \code{"freq"} - keep features selected by at least \code{freq_cutoff} methods.
-}}
+\item{top_ratio}{Proportion retained by importance-based methods and Ridge.}
 
-\item{freq_cutoff}{Integer. Minimum number of methods that must select a feature when \code{combine = "freq"} (default 2).}
+\item{combine}{Combination rule: union, intersection, or freq.}
 
-\item{verbose}{Logical. Print progress messages (default TRUE).}
+\item{freq_cutoff}{Minimum number of successful methods required for freq.}
 
-\item{use_boruta}{Logical. Enable Boruta (can be slow and may fail on survival data). Default FALSE.}
+\item{glmnet_lambda}{Lambda selection: min or 1se.}
+
+\item{verbose}{Print progress.}
+
+\item{use_boruta}{Allow exploratory Boruta.}
+
+\item{seed}{Master random seed.}
+
+\item{nfolds}{Number of folds for cross-validation.}
+
+\item{stability_reps}{Number of half-sample subsampling repetitions.}
+
+\item{stability_cutoff}{Minimum feature selection frequency.}
+
+\item{min_complete_fraction}{Retained for backward compatibility.
+Missing predictor values are not imputed in this version.}
+
+\item{max_step_features}{Maximum candidate variables in stepwise Cox.}
+
+\item{ntree}{Number of trees for Random Forest.}
+
+\item{xgb_nrounds}{Number of boosting rounds for XGBoost.}
+
+\item{xgb_eta}{Learning rate for XGBoost.}
+
+\item{xgb_nthread}{Number of XGBoost threads.}
+
+\item{boruta_max_runs}{Maximum Boruta iterations.}
+
+\item{keep_results}{Retain complete fitted model objects.}
+
+\item{keep_diagnostics}{Retain detailed method diagnostics.}
 }
 \value{
-A list with three components:
-  \describe{
-    \item{\code{selected}}{Character vector of finally selected feature names.}
-    \item{\code{method_table}}{Data frame with rows = all features, columns = each method, indicating selection status (TRUE/FALSE).}
-    \item{\code{method_results}}{List of raw outputs from each method (e.g., fitted models, importance vectors) for further inspection.}
-  }
+A PrognosiXFeatureSelection object.
 }
 \description{
-Applies multiple feature selection methods to a survival task and returns a
-consensus set of features. Supports 12+ algorithms including univariate Cox,
-penalized Cox (LASSO, Ridge, Elastic Net), random forest importance,
-XGBoost importance, VIMP, stepwise, stability selection,  and Boruta.
+Performs nine survival feature-selection procedures independently and
+combines successful results using union, intersection, or frequency.
 }
-\examples{
-\dontrun{
-veteran <- survival::veteran
-task <- surv_create_surv_task(veteran, time_col = "time", event_col = "status")
+\details{
+Random-number generation is controlled internally by a master seed.
+Method-specific seeds are derived deterministically. The caller's
+original RNG state is restored when the function exits.
 
-feat_sel <- surv_feature_selection_multi(
-  object = task, methods = c("uni_cox", "lasso"),
-  p_threshold = 0.1, combine = "union", verbose = FALSE
-)
-feat_sel$selected
-}
+This version requires complete predictor data and does not impute
+missing values.
+
+
+Supported methods are uni_cox, lasso, ridge, enet, rf_imp, xgb_imp,
+boruta, stepwise, and stab_sel.
+
+Failed or skipped methods are represented by NA in method_table.
+Successfully executed methods selecting no features are represented by
+FALSE for evaluated features.
+
+Boruta uses null-model Cox martingale residuals as an exploratory response;
+it is not a native survival Boruta procedure.
+
+Stability selection is repeated half-sample subsampling with
+cross-validated LASSO Cox regression. Frequencies are conditional on the
+specified subsampling and tuning procedure and are not classical
+error-controlled stability-selection probabilities.
 }

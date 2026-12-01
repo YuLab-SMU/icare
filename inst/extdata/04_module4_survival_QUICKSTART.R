@@ -1,174 +1,116 @@
 # =============================================================================
-# icare Package Vignette — Module 4: Survival / Prognosis Modeling (PrognosiX)
-# QUICK-START EDITION
-# =============================================================================
-# Audience : Users who want a trained, evaluated survival model without
-#            extensive benchmarking, SHAP, or DCA.
-# Dataset  : Replace Section 1
-#            with your own data.frame (time, status, predictors).
-# For advanced features (tuning, benchmarking, DCA, Shiny app), see
-# "04_module4_survival_ADVANCED.R".
+# 04_module4_survival_INTRO_MINIMAL.R
+# Minimal beginner script with core plots and no separate tuning step
 # =============================================================================
 
-# ---------------------------------------------------------------------------
-
-# 0. Setup
-# ---------------------------------------------------------------------------
 set.seed(2025)
-OUTPUT_DIR <- "./PrognosiX_QuickStart_Output"
-dir.create(OUTPUT_DIR, showWarnings = FALSE, recursive = TRUE)
+OUT_DIR <- "./PrognosiX_Intro_Minimal"
+dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
-# Load required packages
 library(icare)
 library(mlr3)
 library(mlr3proba)
 library(survival)
 library(survminer)
 library(ggplot2)
+library(caret)
+library(readxl)
 
-# ---------------------------------------------------------------------------
+# Helper to print a plot and save it as a PDF
+save_plot_pdf <- function(p, filename, width = 7, height = 5) {
+  print(p)
+  pdf(file.path(OUT_DIR, filename), width = width, height = height)
+  print(p)
+  dev.off()
+}
 
-# 1. Data Preparation
-# ---------------------------------------------------------------------------
-# Use the built-in veteran dataset
-veteran <- survival::veteran
-veteran$celltype <- as.character(veteran$celltype)
+# 1. Load data and keep Case samples only
+raw_dis <- as.data.frame(read_excel("PMID37633276_DIA_plasmaproomic.xlsx", sheet = "Table S1B"))
+raw_dis <- raw_dis[!grepl("^KC", raw_dis$`Case ID`), ]
 
-# Separate features and metadata (time, status, clinical variables)
-# For this example, we treat all columns except "time" and "status" as features.
-# We move time/status to info.data via CreateStatObject.
-stat <- CreateStatObject(
-  raw.data = veteran,
-  clean.data = veteran,
-  group_col = NULL,   # no explicit grouping needed
-  na.action = "allow"
+feat_cols <- c(
+  "White blood cell count",
+  "Lymphocytes%", "Monocytes%", "Neutrophilic granulocyte%", "Eosinophil%", "Basophil%",
+  "Lymphocytes count", "Monocytes count", "Neutrophilic granulocyte count",
+  "Eosinophil count", "Basophil count",
+  "Red blood cell count", "Hemoglobin", "Hematocrit",
+  "Mean red blood cell volume", "Mean cell hemoglobin", "Mean corpuscular hemoglobin concentration",
+  "Red blood cell distribution width CV", "Red blood cell distribution width SD",
+  "Platelet count", "Mean platelet volume", "PCT", "Platelet volume distribution width"
 )
 
-# Impute missing values (median/mode) before conversion
-stat <- stat_miss_processed(stat, impute_method = "median_mode")
+mat <- as.data.frame(lapply(raw_dis[, feat_cols], as.numeric))
+mat$age <- as.numeric(raw_dis$`Age at diagnosis`)
+mat$sex <- raw_dis$Gender
+rownames(mat) <- raw_dis$`Case ID`
 
-# Convert to PrognosiX – this automatically moves time/status to info.data
-# and keeps only numeric features in clean.data.
-prog <- Stat_to_PrognosiX(stat, "time", "status",
-                          na_action = "omit",
-                          min_events = 10,
-                          verbose = TRUE)
+inf <- raw_dis[, c("Case ID", "Vital status", "Combined days to last followup or death")]
+rownames(inf) <- inf$`Case ID`
+inf$group  <- factor(ifelse(grepl("^HC", inf$`Case ID`), "Healthy Control", "Case"),
+                     levels = c("Healthy Control", "Case"))
+inf$time   <- as.numeric(inf$`Combined days to last followup or death`)
+inf$status <- ifelse(inf$`Vital status` == "Dead", 1, 0)
 
-# ---------------------------------------------------------------------------
+keep_id <- rownames(inf)[inf$group == "Case"]
+inf <- inf[keep_id, , drop = FALSE]
+mat <- mat[keep_id, , drop = FALSE]
+mat$time   <- inf$time
+mat$status <- inf$status
 
-# 2. Feature Selection (Univariate + LASSO)
-# ---------------------------------------------------------------------------
+stat_obj <- CreateStatObject(clean.data = mat, info.data = inf,
+                             group_col = "group", na.action = "allow")
+prog <- Stat_to_PrognosiX(stat_obj, "time", "status", na_action = "omit", min_events = 10)
+
+# 2. Stratified 70/30 train/validation split first to avoid leakage
+task_full <- surv_extract_task(prog)
+train_idx <- as.vector(caret::createDataPartition(
+  task_full$data()[[task_full$target_names[2]]], p = 0.7, list = FALSE
+))
+train_task <- task_full$clone()$filter(train_idx)
+val_task   <- task_full$clone()$filter(setdiff(seq_len(task_full$nrow), train_idx))
+
+# 3. Feature selection on training set only
 feat_sel <- surv_feature_selection_multi(
-  object = prog,
-  methods = c("uni_cox", "lasso"),
-  p_threshold = 0.1,
-  combine = "union",
-  verbose = TRUE
+  object = train_task,
+  methods = c("uni_cox", "lasso", "enet"),
+  p_threshold = 0.05,
+  combine = "freq",
+  freq_cutoff = 2,
+  verbose = FALSE
 )
 selected_feats <- feat_sel$selected
-cat("Selected features:", paste(selected_feats, collapse = ", "), "\n")
+train_task$select(selected_feats)
+val_task$select(selected_feats)
 
-# Store selected features in the PrognosiX object
-prog@survival.var <- list(selected = selected_feats)
+# 4. Benchmark small-sample learners and fit the top model directly (no separate tuning)
+cand_ids <- c("surv.coxph", "surv.cv_glmnet", "surv.glmboost", "surv.aorsf", "surv.ranger")
+learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
 
-# ---------------------------------------------------------------------------
+rsmp_cv <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
+bmr <- surv_run_algorithm_benchmark(train_task, learners_list, resampling = rsmp_cv)
+save_plot_pdf(bmr$plot, "01_algorithm_benchmark.pdf", width = 8, height = 5)
 
-# 3. Train/Validation Split
-# ---------------------------------------------------------------------------
-task_full <- surv_extract_task(prog)$select(selected_feats)
-n <- task_full$nrow
-train_idx <- sample(n, floor(0.7 * n))
-val_idx   <- setdiff(seq_len(n), train_idx)
+best_id <- bmr$table$learner_id[1]
+best_lrn <- surv_get_learner(best_id, train_task)
+best_lrn$train(train_task)
 
-train_task <- task_full$clone()$filter(train_idx)
-val_task   <- task_full$clone()$filter(val_idx)
+# 5. Evaluate C-index and plot validation KM curve using training median cutoff
+train_cindex <- best_lrn$predict(train_task)$score(msr("surv.cindex"))
+val_cindex   <- best_lrn$predict(val_task)$score(msr("surv.cindex"))
+cat(sprintf("Best: %s | Train C-index: %.4f | Val C-index: %.4f\n",
+            best_id, train_cindex, val_cindex))
 
-# ---------------------------------------------------------------------------
+cutoff <- median(best_lrn$predict(train_task)$crank, na.rm = TRUE)
+km_val <- surv_plot_risk_km(best_lrn, val_task, "custom",
+                            custom_cutoffs = cutoff, risk_table = TRUE)
+save_plot_pdf(km_val, "02_val_km_median.pdf", width = 7, height = 5)
 
-# 4. Train a Survival Random Forest
-# ---------------------------------------------------------------------------
-learner <- surv_get_learner("surv.ranger", train_task)
-learner$train(train_task)
-
-# ---------------------------------------------------------------------------
-
-# 5. Evaluate on Validation Set
-# ---------------------------------------------------------------------------
-# Apparent (training) performance
-train_perf <- surv_evaluate_model(learner, train_task)
-cat("Training C-index:", round(train_perf$surv.cindex, 4), "\n")
-
-# Validation performance
-val_pred <- learner$predict(val_task)
-val_cindex <- val_pred$score(msr("surv.cindex"))
-cat("Validation C-index:", round(val_cindex, 4), "\n")
-
-# ---------------------------------------------------------------------------
-
-# 6. Risk Stratification and Kaplan‑Meier Plot
-# ---------------------------------------------------------------------------
-# Determine optimal cutoff from training set
-pred_train <- learner$predict(train_task)
-cut_df <- as.data.frame(train_task$data())
-cut_df$risk <- pred_train$crank
-cutoff <- median(cut_df$risk, na.rm = TRUE)
-
-# Plot KM curves on the training set (median split)
-km_median <- surv_plot_risk_km(learner, train_task, "median", risk_table = TRUE)
-print(km_median)
-
-# Apply the same cutoff to the validation set
-km_val <- surv_plot_risk_km(learner, val_task,
-                            cutoff_method = "custom",
-                            custom_cutoffs = cutoff,
-                            risk_table = TRUE)
-print(km_val)
-
-# Save KM plots
-print(km_median)
-
-
-print(km_val)
-
-
-# ---------------------------------------------------------------------------
-
-# 7. Predict Risk for New Patients
-# ---------------------------------------------------------------------------
-# Store the best model in prog@best.model for deployment
+# 6. Save model
 prog@best.model <- list(
-  learner_id = "surv.ranger",
-  learner = learner,
+  learner_id = best_id,
+  learner = best_lrn,
   features = selected_feats,
   cutoff = cutoff,
-  decision_type = "binary",
   train_cols = train_task$feature_names
 )
-
-# Example new patient data
-new_patients <- data.frame(
-  celltype = c("smallcell", "adeno"),
-  karno    = c(60, 80),
-  diagtime = c(10, 5),
-  row.names = c("patient_1", "patient_2")
-)
-
-risk_scores <- predict_prognosix(prog, new_patients, impute = TRUE)
-pred_groups <- predict_risk_groups(prog, new_patients,
-                                   cutoff_method = "median",
-                                   return_scores = TRUE)
-
-cat("Risk scores:\n"); print(risk_scores)
-cat("Risk groups:\n"); print(pred_groups)
-
-# ---------------------------------------------------------------------------
-
-# 8. Save the Model
-# ---------------------------------------------------------------------------
-saveRDS(prog, file = file.path(OUTPUT_DIR, "prog_obj_quickstart.rds"))
-
-cat("\n========================================\n")
-cat("Quick‑start pipeline completed successfully!\n")
-cat("Validation C-index:", round(val_cindex, 4), "\n")
-cat("Results saved in:", OUTPUT_DIR, "\n")
-cat("========================================\n")
+saveRDS(prog, file.path(OUT_DIR, "prog_intro_minimal.rds"))

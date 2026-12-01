@@ -21,16 +21,22 @@ surv_analyze_model_sensitivity(
 analysis. Must be one of \code{"sample_size"} or \code{"censoring"}.}
 
 \item{param_values}{A numeric vector of parameter values to test. For
-\code{"sample_size"}, these are proportions (e.g., \code{c(0.3, 0.5, 0.7, 0.9, 1.0)}).
-For \code{"censoring"}, these are additional censoring proportions
-(e.g., \code{c(0.1, 0.2, 0.3, 0.5)}). If \code{NULL}, uses reasonable defaults.}
+\code{"sample_size"}, these are proportions of the original sample
+(e.g., \code{c(0.3, 0.5, 0.7, 0.9, 1.0)}). For \code{"censoring"}, these
+are the nominal proportions of observed events to be re-censored and must
+lie in \eqn{[0, 1)} (e.g., \code{c(0.1, 0.2, 0.3, 0.5)}). If \code{NULL},
+reasonable defaults are used.}
 
 \item{palette_name}{A character string (kept for compatibility, no longer used).}
 }
 \value{
 A list with two components:
   \describe{
-    \item{results}{A data frame with columns: \code{Parameter}, \code{C_Index}, and \code{SE}.}
+    \item{results}{A data frame with columns \code{Parameter},
+      \code{C_Index}, \code{SE}, \code{Realized_Censor} (realised fraction of
+      events re-censored, directly comparable to \code{Parameter}) and
+      \code{Total_Censor} (overall censoring rate of the perturbed data).
+      Both censoring columns are \code{NA} for \code{"sample_size"}.}
     \item{plot}{A \code{ggplot} object showing the sensitivity trajectory.}
   }
 }
@@ -38,6 +44,32 @@ A list with two components:
 Evaluates how model performance (C-index) changes under varying conditions
 such as sample size or censoring rate. This helps assess the robustness of
 the model to data perturbations.
+}
+\details{
+\strong{The censoring perturbation is non-informative.} Additional censoring
+times are drawn as \eqn{C \sim \mathrm{Exp}(\lambda)} independently of the
+event time \eqn{T}, and the observed time becomes \eqn{\min(C, T)}. The rate
+\eqn{\lambda} is calibrated so that the expected fraction of re-censored
+events equals the requested value:
+\eqn{1 - \overline{\exp(-\lambda T)} = }\code{val}. Because only the
+expectation is constrained, the realised fraction varies slightly between
+replicates; it is reported in \code{Realized_Censor}, together with the
+overall censoring rate of the perturbed data in \code{Total_Censor}. Keeping
+the censoring time independent of the event time preserves the
+independent-censoring assumption on which Cox, Kaplan-Meier and the C-index
+rest, so a change in C-index can be read as robustness to random censoring.
+Drawing censoring times from \code{runif(0, T_i)} would instead make the
+censoring time depend on the individual event time (informative censoring),
+with high-risk subjects censored earliest by construction; the resulting
+curve could not be interpreted as robustness.
+
+\strong{Reading the curve.} Even under valid independent censoring the
+C-index does not stay numerically constant as censoring increases: the set of
+comparable pairs changes, so the estimate drifts. Read the trajectory as
+``no collapse in discrimination under censoring'' rather than as a monotone
+trend. If a censoring-robust summary is wanted,
+\code{mlr3::msr("surv.uno.cindex")} (IPCW-based) can be substituted for
+\code{"surv.cindex"}.
 }
 \examples{
 \dontrun{
@@ -56,4 +88,5 @@ sens <- surv_analyze_model_sensitivity(
 )
 print(sens$plot)
 }
+
 }

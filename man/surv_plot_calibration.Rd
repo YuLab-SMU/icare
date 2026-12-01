@@ -2,48 +2,46 @@
 % Please edit documentation in R/prognosis_02_framework.R
 \name{surv_plot_calibration}
 \alias{surv_plot_calibration}
-\title{Plot Calibration Curve (Apparent)}
+\title{Plot Survival Calibration Curve}
 \usage{
 surv_plot_calibration(
   learner,
   object,
   time_point = NULL,
-  n_bins = 10,
-  apparent = TRUE,
+  n_bins = 10L,
+  min_per_bin = 10L,
+  ici_df = 3L,
+  show_ci = TRUE,
   print_metrics = TRUE,
-  show_ici = TRUE,
-  eps = 1e-06
+  title = NULL,
+  adaptive_axis = FALSE
 )
 }
 \arguments{
-\item{learner}{A trained \code{mlr3} learner supporting \code{"distr"} predict_type.}
+\item{learner}{A trained mlr3 survival learner.}
 
-\item{object}{A \code{TaskSurv} or \code{PrognosiX} object.}
+\item{object}{A TaskSurv or PrognosiX object.}
 
-\item{time_point}{Numeric. Evaluation time point. Defaults to \code{NULL} 
-(median follow-up).}
+\item{time_point}{Evaluation time. If NULL, median follow-up is used.}
 
-\item{n_bins}{Integer. Requested number of bins (default 10; automatically
-reduced for small datasets).}
+\item{n_bins}{Number of calibration groups.}
 
-\item{apparent}{Logical. Whether this is apparent calibration (default TRUE).}
+\item{min_per_bin}{Target minimum number of observations per group.}
 
-\item{print_metrics}{Logical. Print calibration metrics to console (default TRUE).}
+\item{ici_df}{Degrees of freedom of the spline used for ICI.}
 
-\item{show_ici}{Logical. Show ICI in the plot subtitle (default TRUE).}
+\item{show_ci}{Whether to display Kaplan-Meier confidence intervals.}
 
-\item{eps}{Numeric. Small clipping value passed to ICI calculation (default 1e-6).}
+\item{print_metrics}{Whether to display metrics in the subtitle.}
+
+\item{title}{Optional plot title.}
+
+\item{adaptive_axis}{If TRUE, both axes start/end at the same data-driven
+limits (keeping a 45-degree diagonal) instead of fixed 0-1.}
 }
 \value{
-A \code{ggplot} object with metrics attached as attributes.
+A ggplot object.
 }
 \description{
-Plots predicted vs. observed (KM-based) survival probability at a fixed
-evaluation time, using adaptively-sized quantile bins and 95\% confidence intervals.
-}
-\details{
-If \code{time_point} is not provided (\code{NULL}), the function automatically
-uses the median follow-up time of the dataset as the evaluation horizon. 
-A warning is issued if the time point exceeds the maximum follow-up time,
-as this may involve extrapolation.
+Plot Survival Calibration Curve
 }

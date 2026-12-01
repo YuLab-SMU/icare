@@ -2,33 +2,40 @@
 % Please edit documentation in R/prognosis_04_Extensions.R
 \name{run_competing_risks}
 \alias{run_competing_risks}
-\title{Run a competing risks survival model with fallback and checks}
+\title{Run a Cause-Specific Competing Risks Survival Model}
 \usage{
 run_competing_risks(
   object,
-  model_type = c("finegray", "cox"),
   cause = 1,
-  learner_id = NULL,
+  learner_id = "surv.coxph",
+  time_col = NULL,
+  status_col = NULL,
   min_events = 10,
   ...
 )
 }
 \arguments{
-\item{object}{A `PrognosiX` or `TaskSurv` object.}
-
-\item{model_type}{Either `"finegray"` (requires mlr3extralearners) or `"cox"`.}
+\item{object}{A `PrognosiX`, `TaskSurv`, or `data.frame`.}
 
 \item{cause}{Event code for the event of interest (default 1).}
 
-\item{learner_id}{Override default learner ID.}
+\item{learner_id}{Survival learner ID passed to `surv_get_learner()` /
+`surv_train_and_tune()` (default `"surv.coxph"`).}
 
-\item{min_events}{Minimum events required (default 10).}
+\item{time_col}{Survival time column name (required when `object` is a `data.frame`).}
 
-\item{...}{Additional arguments passed to `surv_train_and_tune`.}
+\item{status_col}{Event status column name (required when `object` is a `data.frame`).}
+
+\item{min_events}{Minimum required events for `cause` (default 10).}
+
+\item{...}{Additional arguments passed to `surv_train_and_tune()`.}
 }
 \value{
-A list with `learner`, `cv_cindex`, and `model_type`.
+A list containing `learner`, `cv_cindex`, `model_type`,
+  `cause`, `n_events`, and `n_competing`.
 }
 \description{
-Run a competing risks survival model with fallback and checks
+Fits a cause-specific survival model for a target event code (`cause`),
+treating competing events as censored observations. Results reflect
+cause-specific hazards rather than subdistribution hazards.
 }

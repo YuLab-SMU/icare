@@ -2,34 +2,38 @@
 % Please edit documentation in R/prognosis_02_framework.R
 \name{surv_run_algorithm_benchmark}
 \alias{surv_run_algorithm_benchmark}
-\title{Run Algorithm Benchmark for Survival Analysis}
+\title{Benchmark survival learners with per-learner failure isolation}
 \usage{
 surv_run_algorithm_benchmark(
   object,
   learners_list = NULL,
   resampling = NULL,
-  palette = NULL
+  palette = NULL,
+  folds = 5,
+  repeats = 1,
+  quiet = TRUE
 )
 }
 \arguments{
-\item{object}{A \code{PrognosiX} object or a \code{TaskSurv}.}
+\item{object}{\code{TaskSurv} or \code{PrognosiX}.}
 
-\item{learners_list}{A list of \code{mlr3} learners. If \code{NULL}, a default
-set of learners is used (CoxPH, Lasso, RandomForest, XGBoost).}
+\item{learners_list}{List of mlr3 learners; default \code{surv_default_learner_ids()}.}
 
-\item{resampling}{An \code{mlr3} resampling strategy. Defaults to 5-fold CV.}
+\item{resampling}{Optional mlr3 resampling (instantiated on the task if needed).}
 
-\item{palette}{Character or character vector. Either a ColorBrewer palette name
-(e.g. \code{"Set2"}, \code{"Dark2"}, \code{"Paired"}) or a vector of colors.
-If \code{NULL} (default), a custom clean palette is used.}
+\item{palette}{Fill colours. \code{NULL} = \code{wesanderson} continuous
+(\code{"Zissou1"}); a single string naming a \code{wesanderson} palette = continuous
+interpolation; a colour vector or a function \code{f(n)} also accepted.}
+
+\item{folds, repeats}{CV folds / repeats when \code{resampling} is NULL.}
+
+\item{quiet}{Silence mlr3 INFO logging.}
 }
 \value{
-A list containing:
-  \item{bmr}{The \code{BenchmarkResult} object.}
-  \item{table}{Aggregated performance table.}
-  \item{plot}{A \code{ggplot} object of the performance comparison.}
+A list: \code{table} (learner_id, surv.cindex, cindex_sd, n_iter, median_cindex),
+  \code{plot}, \code{failed}, \code{scores}, \code{bmr} (NULL; kept for compatibility).
 }
 \description{
-Compares multiple survival learners using cross-validation and visualizes
-the C-index performance with a boxplot.
+Every learner is resampled on identical folds inside \code{tryCatch}; a failing learner
+is reported in \code{$failed} and excluded, it no longer aborts the run.
 }

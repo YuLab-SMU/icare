@@ -2,7 +2,7 @@
 % Please edit documentation in R/prognosis_02_framework.R
 \name{surv_train_and_tune}
 \alias{surv_train_and_tune}
-\title{Train and Tune a Survival Learner with Hyperparameter Optimization}
+\title{Tune and train a survival learner}
 \usage{
 surv_train_and_tune(
   object,
@@ -12,56 +12,34 @@ surv_train_and_tune(
   measure = NULL,
   tuning_budget = 50,
   tuner = NULL,
-  seed = 123
+  seed = 123,
+  repeats = 3
 )
 }
 \arguments{
-\item{object}{A \code{TaskSurv} or \code{PrognosiX} object.}
+\item{object}{\code{TaskSurv} or \code{PrognosiX}.}
 
-\item{learner_id}{Character string identifying the learner (e.g., "surv.coxph").}
+\item{learner_id}{Character; mlr3 learner id.}
 
-\item{search_space}{A \code{\link[paradox]{ParamSet}} defining the hyperparameter
-search space. If \code{NULL}, a default is generated via
-\code{surv_get_search_space}.}
+\item{search_space}{Optional \code{ParamSet}; default \code{surv_get_search_space()}.}
 
-\item{resampling}{A \code{\link[mlr3]{Resampling}} object. Defaults to 5-fold CV.}
+\item{resampling}{Optional mlr3 resampling; default repeated 5-fold CV.}
 
-\item{measure}{A \code{\link[mlr3]{Measure}} object. Defaults to \code{surv.cindex}.}
+\item{measure}{Optional mlr3 measure; default \code{surv.cindex}.}
 
-\item{tuning_budget}{Integer number of evaluations allowed during tuning.}
+\item{tuning_budget}{Number of random-search evaluations.}
 
-\item{tuner}{A \code{\link[mlr3tuning]{Tuner}} object. Defaults to random search.}
+\item{tuner}{Optional mlr3tuning tuner; default random search.}
 
-\item{seed}{Integer seed for reproducibility.}
+\item{seed}{Random seed.}
+
+\item{repeats}{Repeats of the default 5-fold CV.}
 }
 \value{
-A list with four components:
-\describe{
-  \item{learner}{The trained learner with optimal parameters.}
-  \item{best_params}{List of best hyperparameter values (names are prefixed
-        if a \code{GraphLearner} was used).}
-  \item{tuning_result}{Data frame of all evaluated parameter sets and performance.}
-  \item{cv_performance}{Numeric cross-validated performance score.}
-}
+A list: \code{learner}, \code{best_params}, \code{tuning_result},\code{tuning_optimum}, \code{cv_performance}.
 }
 \description{
-Trains a survival learner on a given task, optionally tuning its
-hyperparameters using a predefined or custom search space. Handles
-\code{GraphLearner} objects by correctly prefixing parameter names when an
-automatic encoding pipeline is added (e.g., for factor features).
-}
-\examples{
-\dontrun{
-veteran <- survival::veteran
-task <- surv_create_surv_task(veteran, time_col = "time", event_col = "status")
-
-tune <- surv_train_and_tune(task, "surv.ranger", tuning_budget = 5)
-lrn <- tune$learner
-round(tune$cv_performance, 3)
-
-lrn$predict_type <- "distr"
-perf <- surv_evaluate_model(lrn, task,
-                            measures = list(mlr3::msr("surv.cindex")))
-perf$surv.cindex
-}
+Random-search tuning with repeated cross-validation. Works for plain learners and for
+graph-wrapped learners (parameter names are prefixed automatically). The returned
+\code{cv_performance} is the tuning optimum and therefore optimistic.
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/prognosis_04_Extensions.R
 \name{plot_clinical_impact}
 \alias{plot_clinical_impact}
-\title{Plot clinical impact curve with uncertainty bands}
+\title{Plot Survival Clinical Impact Curve with Bootstrap Confidence Bands}
 \usage{
 plot_clinical_impact(
   learner,
@@ -10,25 +10,51 @@ plot_clinical_impact(
   thresholds = seq(0.05, 0.95, by = 0.05),
   time_point = NULL,
   n_boot = 100,
-  save_plot = TRUE
+  save_plot = FALSE
 )
 }
 \arguments{
-\item{learner}{A trained mlr3 learner (supports "distr").}
+\item{learner}{A survival learner object (e.g., `mlr3proba` `LearnerSurv`)
+supporting `"distr"` predictions. Its `predict_type` is temporarily set to
+`"distr"` during execution and restored on exit.}
 
-\item{object}{A `TaskSurv` or `PrognosiX` object.}
+\item{object}{An object from which a survival task (`TaskSurv`) and target
+time/status columns can be extracted via `surv_extract_task(object)`.}
 
-\item{thresholds}{Numeric vector (default seq(0.05, 0.95, 0.05)).}
+\item{thresholds}{Numeric vector of risk probability thresholds at which
+patients are classified as high risk (default `seq(0.05, 0.95, by = 0.05)`).}
 
-\item{time_point}{Time point for event probability (default median event time).}
+\item{time_point}{Numeric scalar specifying the evaluation time horizon. If
+`NULL` (default), defaults to the median event time among subjects with
+`status == 1`.}
 
-\item{n_boot}{Bootstrap iterations for confidence bands (default 100).}
+\item{n_boot}{Integer number of bootstrap resamples used to compute 2.5% and
+97.5% quantile confidence bands for high-risk counts and expected KM events
+(default `100`).}
 
-\item{save_plot}{Logical; save to `sub_dir("05_xai")`.}
+\item{save_plot}{Logical indicating whether to save the plot as
+`clinical_impact.pdf` in the `"05_xai"` output directory via `.ext_out_dir()`
+(default `FALSE`).}
 }
 \value{
-A `ggplot` object.
+Invisibly returns the `ggplot2` object (`ggplot`) after printing it to
+  the active graphics device.
 }
 \description{
-Plot clinical impact curve with uncertainty bands
+Generates a clinical impact curve across risk thresholds at a fixed time
+horizon by comparing the number of high-risk patients (`event_prob >= threshold`)
+against the Kaplan-Meier (KM)-estimated number of expected events among those
+high-risk patients, with 95% bootstrap confidence ribbons.
+}
+\examples{
+\dontrun{
+p <- plot_clinical_impact(
+  learner = surv_learner,
+  object = val_object,
+  thresholds = seq(0.1, 0.8, by = 0.1),
+  time_point = 365,
+  n_boot = 200,
+  save_plot = FALSE
+)
+}
 }
