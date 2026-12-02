@@ -44,7 +44,7 @@ flowchart LR
 | 3. Unsupervised subtyping | `Subtyping` | K-means, NMF, latent profile analysis, cluster validation and agreement, marker discovery, t-SNE/UMAP, and subtype deployment |
 | 4. Survival and prognosis | `PrognosiX` | Cox and machine-learning survival models, feature selection, risk stratification, validation, nomograms, calibration, decision curves, and deployment |
 
-Each module contains a concise quick-start chapter and a more complete advanced workflow. Module 4 also includes an extended PrognosiX chapter covering competing risks, repeated cross-validation, time-dependent ROC comparison, multi-time calibration, Bayesian tuning, and external-validation diagnostics. Code is divided into small executable chunks, and important results and figures appear immediately below the chunk that creates them.
+Each module contains a quick start and an advanced workflow. The [survival quick start](module4-quickstart.qmd) fits a model to blood counts from PMID37633276. The [advanced survival workflow](module4-advanced.qmd) uses the GBSG breast cancer cohort for model selection, validation, interpretation and Shiny deployment.
 
 ## Authors
 
@@ -52,7 +52,7 @@ The `icare` package is authored by Huaichao Luo, Fei Long, Hongyan Lin, Chunhui 
 
 ## Installation
 
-Install the current development version from GitHub:
+Install the core package from GitHub. For Module 4, also follow the [survival package setup](prerequisites.qmd#software-and-package-setup).
 
 ```{r}
 #| eval: false
