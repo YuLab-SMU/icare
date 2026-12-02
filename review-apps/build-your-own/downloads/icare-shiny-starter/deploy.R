@@ -14,7 +14,7 @@ if (!any(registered$name == account & registered$server == "shinyapps.io"))
 deps <- rsconnect::appDependencies(app_dir, appFiles = files, appMode = "shiny")
 if (kind == "survival") {
   required <- c("mlr3", "mlr3proba", "mlr3tuning", "mlr3tuningspaces",
-    "mlr3learners", "mlr3extralearners", "tidyverse", "paradox", "data.table", "survival", "ranger")
+    "mlr3learners", "mlr3extralearners", "tidyverse", "paradox", "data.table", "survival", "mboost")
   missing <- setdiff(required, deps$Package)
   if (length(missing)) stop("Deployment manifest misses: ", paste(missing, collapse = ", "))
 }

@@ -9,11 +9,19 @@
 <meta name="author" content="Huaichao Luo">
 <meta name="author" content="Fei Long">
 <meta name="author" content="Hongyan Lin">
+<meta name="author" content="Xin Li">
+<meta name="author" content="Ruohao Wu">
+<meta name="author" content="Jixue Wang">
 <meta name="author" content="Chunhui Yuan">
+<meta name="author" content="Xingmei Zhang">
+<meta name="author" content="Xiaohui Wang">
+<meta name="author" content="Dongsheng Wang">
+<meta name="author" content="Yang Luo">
+<meta name="author" content="Weiyan Zhou">
 <meta name="author" content="Fubing Wang">
 <meta name="author" content="Jian Huang">
 <meta name="author" content="Guangchuang Yu">
-<meta name="dcterms.date" content="2026-11-08">
+<meta name="dcterms.date" content="2026-12-02">
 
 <title>icare: Intelligent ClinlAbomics Research Expedition</title>
 <style>
@@ -90,7 +98,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4c5e755a3bfe43f3706dcc37cc2065fe.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-554944da459c622dc457c1ed647c448c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -252,12 +260,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Module 4: Survival and Prognostic Modeling — Advanced</span></span></a>
   </div>
 </li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./module4-pro.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Module 4: PrognosiX Extended Workflow</span></span></a>
-  </div>
-</li>
       </ul>
   </li>
     </ul>
@@ -298,7 +300,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
              <p>Huaichao Luo </p>
              <p>Fei Long </p>
              <p>Hongyan Lin </p>
+             <p>Xin Li </p>
+             <p>Ruohao Wu </p>
+             <p>Jixue Wang </p>
              <p>Chunhui Yuan </p>
+             <p>Xingmei Zhang </p>
+             <p>Xiaohui Wang </p>
+             <p>Dongsheng Wang </p>
+             <p>Yang Luo </p>
+             <p>Weiyan Zhou </p>
              <p>Fubing Wang </p>
              <p>Jian Huang </p>
              <p>Guangchuang Yu </p>
@@ -308,7 +318,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Updated</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">November 8, 2026</p>
+      <p class="date">December 2, 2026</p>
     </div>
   </div>
   
@@ -400,7 +410,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </tr>
 </tbody>
 </table>
-<p>Each module contains a concise quick-start chapter and a more complete advanced workflow. Module 4 also includes an extended PrognosiX chapter covering competing risks, repeated cross-validation, time-dependent ROC comparison, multi-time calibration, Bayesian tuning, and external-validation diagnostics. Code is divided into small executable chunks, and important results and figures appear immediately below the chunk that creates them.</p>
+<p>Each module contains a quick start and an advanced workflow. The <a href="./module4-quickstart.html">survival quick start</a> fits a model to blood counts from PMID37633276. The <a href="./module4-advanced.html">advanced survival workflow</a> uses the GBSG breast cancer cohort for model selection, validation, interpretation and Shiny deployment.</p>
 </section>
 <section id="authors" class="level2" data-number="0.3">
 <h2 data-number="0.3" class="anchored" data-anchor-id="authors"><span class="header-section-number">0.3</span> Authors</h2>
@@ -408,7 +418,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="installation" class="level2" data-number="0.4">
 <h2 data-number="0.4" class="anchored" data-anchor-id="installation"><span class="header-section-number">0.4</span> Installation</h2>
-<p>Install the current development version from GitHub:</p>
+<p>Install the core package from GitHub. For Module 4, also follow the <a href="./prerequisites.html#software-and-package-setup">survival package setup</a>.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
@@ -433,7 +443,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 data-number="0.6" class="anchored" data-anchor-id="citation-and-license"><span class="header-section-number">0.6</span> Citation and License</h2>
 <p>When using the package, cite:</p>
 <blockquote class="blockquote">
-<p>Luo H, Long F, Lin H, Yuan C, Wang F, Huang J, Yu G. <em>icare: Intelligent ClinlAbomics Research Expedition</em>. R package version 1.0.1.</p>
+<p>Huaichao Luo, Fei Long, Hongyan Lin, Xin Li, Ruohao Wu, Jixue Wang, Chunhui Yuan, Xingmei Zhang, Xiaohui Wang, Dongsheng Wang, Yang Luo, Weiyan Zhou, Fubing Wang, Jian Huang, Guangchuang Yu. <em>icare: Intelligent ClinlAbomics Research Expedition</em>. R package version 1.0.1.</p>
 </blockquote>
 <p><code>icare</code> is distributed under the GPL-3 license. This tutorial follows the active development version of the official repository; consult the repository history and <code>NEWS.md</code> when exact version reproducibility is required.</p>
 
@@ -1025,7 +1035,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 3. Unsupervised subtyping <span class="pp">|</span> <span class="in">`Subtyping`</span> <span class="pp">|</span> K-means, NMF, latent profile analysis, cluster validation and agreement, marker discovery, t-SNE/UMAP, and subtype deployment <span class="pp">|</span></span>
 <span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> 4. Survival and prognosis <span class="pp">|</span> <span class="in">`PrognosiX`</span> <span class="pp">|</span> Cox and machine-learning survival models, feature selection, risk stratification, validation, nomograms, calibration, decision curves, and deployment <span class="pp">|</span></span>
 <span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>Each module contains a concise quick-start chapter and a more complete advanced workflow. Module 4 also includes an extended PrognosiX chapter covering competing risks, repeated cross-validation, time-dependent ROC comparison, multi-time calibration, Bayesian tuning, and external-validation diagnostics. Code is divided into small executable chunks, and important results and figures appear immediately below the chunk that creates them.</span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>Each module contains a quick start and an advanced workflow. The <span class="co">[</span><span class="ot">survival quick start</span><span class="co">](module4-quickstart.qmd)</span> fits a model to blood counts from PMID37633276. The <span class="co">[</span><span class="ot">advanced survival workflow</span><span class="co">](module4-advanced.qmd)</span> uses the GBSG breast cancer cohort for model selection, validation, interpretation and Shiny deployment.</span>
 <span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a><span class="fu">## Authors</span></span>
 <span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a></span>
@@ -1033,7 +1043,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-55"><a href="#cb3-55" aria-hidden="true" tabindex="-1"></a><span class="fu">## Installation</span></span>
 <span id="cb3-56"><a href="#cb3-56" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>Install the current development version from GitHub:</span>
+<span id="cb3-57"><a href="#cb3-57" aria-hidden="true" tabindex="-1"></a>Install the core package from GitHub. For Module 4, also follow the <span class="co">[</span><span class="ot">survival package setup</span><span class="co">](prerequisites.qmd#software-and-package-setup)</span>.</span>
 <span id="cb3-58"><a href="#cb3-58" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-61"><a href="#cb3-61" aria-hidden="true" tabindex="-1"></a><span class="in">```{r}</span></span>
 <span id="cb3-62"><a href="#cb3-62" aria-hidden="true" tabindex="-1"></a><span class="co">#| eval: false</span></span>
@@ -1057,7 +1067,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb3-82"><a href="#cb3-82" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-83"><a href="#cb3-83" aria-hidden="true" tabindex="-1"></a>When using the package, cite:</span>
 <span id="cb3-84"><a href="#cb3-84" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Luo H, Long F, Lin H, Yuan C, Wang F, Huang J, Yu G. *icare: Intelligent ClinlAbomics Research Expedition*. R package version 1.0.1.</span></span>
+<span id="cb3-85"><a href="#cb3-85" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; Huaichao Luo, Fei Long, Hongyan Lin, Xin Li, Ruohao Wu, Jixue Wang, Chunhui Yuan, Xingmei Zhang, Xiaohui Wang, Dongsheng Wang, Yang Luo, Weiyan Zhou, Fubing Wang, Jian Huang, Guangchuang Yu. *icare: Intelligent ClinlAbomics Research Expedition*. R package version 1.0.1.</span></span>
 <span id="cb3-86"><a href="#cb3-86" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-87"><a href="#cb3-87" aria-hidden="true" tabindex="-1"></a><span class="in">`icare`</span> is distributed under the GPL-3 license. This tutorial follows the active development version of the official repository; consult the repository history and <span class="in">`NEWS.md`</span> when exact version reproducibility is required.</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>

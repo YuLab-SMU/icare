@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4c5e755a3bfe43f3706dcc37cc2065fe.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-554944da459c622dc457c1ed647c448c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -240,12 +240,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="./module4-advanced.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Module 4: Survival and Prognostic Modeling — Advanced</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./module4-pro.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Module 4: PrognosiX Extended Workflow</span></span></a>
   </div>
 </li>
       </ul>
@@ -732,8 +726,8 @@ RFE selected: 20 features</code></pre>
 ===== GA =====
 Running GA: 2 iters, popSize 5, cv...
 + final GA
- 1 0.9075829 (15)
- 2 0.9075829-&gt;0.8364929 (15-&gt;23, 52.0%)
+ 1 0.9028436 (15)
+ 2 0.9028436-&gt;0.8412322 (15-&gt;23, 52.0%)
 + final model
 GA selected: 15 features</code></pre>
 </div>
@@ -2065,7 +2059,19 @@ Plot data saved to: ./Module2_Advanced_Output/02_models/roc_curve_data.csv
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb95"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" aria-hidden="true" tabindex="-1"></a>model_obj <span class="ot">&lt;-</span> <span class="fu">SelectBestModel</span>(model_obj, <span class="at">metric =</span> <span class="st">"auc"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Best model ( auc ):  nb </code></pre>
+<pre><code>Best model by training-set CV  auc  ( auc ):  C5.0 
+
+---- Training-set CV comparison (auc) ----
+     Model   CV_Mean      CV_SD     CV_F1
+      C5.0 0.9416986 0.03415490 0.9148891
+ svmRadial 0.9390441 0.02954969 0.9252465
+        rf 0.9373829 0.02990149 0.9197701
+        nb 0.9365212 0.02462882 0.8934543
+       knn 0.9356784 0.02166255 0.9130399
+       lda 0.9344831 0.02655720 0.9115954
+       glm 0.9329484 0.02640554 0.9114018
+    glmnet 0.9327737 0.02629225 0.9114018
+     rpart 0.9007407 0.02455467 0.8993411</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2095,7 +2101,7 @@ Plot data saved to: ./Module2_Advanced_Output/02_models/roc_curve_data.csv
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb98"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 7. Model Comparison Visualizations</span></span>
 <span id="cb98-2"><a href="#cb98-2" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
-<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotTopModelAUC</span>(model_obj, <span class="at">top_n =</span> <span class="dv">4</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
+<span id="cb98-3"><a href="#cb98-3" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotTopModelAUC</span>(model_obj, <span class="at">top_n =</span> <span class="dv">4</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir,<span class="at">rank_by =</span> <span class="st">"train_cv"</span>)</span>
 <span id="cb98-4"><a href="#cb98-4" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotProbDensity</span>(model_obj, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -2110,20 +2116,20 @@ Plot data saved to: ./Module2_Advanced_Output/02_models/roc_curve_data.csv
 <span id="cb101-2"><a href="#cb101-2" aria-hidden="true" tabindex="-1"></a>  model_obj, <span class="at">top_n =</span> <span class="dv">4</span>,</span>
 <span id="cb101-3"><a href="#cb101-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">metrics =</span> <span class="fu">c</span>(<span class="st">"auc"</span>, <span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span>, <span class="st">"accuracy_score"</span>, <span class="st">"f1_score"</span>),</span>
 <span id="cb101-4"><a href="#cb101-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">palette_name =</span> <span class="st">"Darjeeling1"</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir,</span>
-<span id="cb101-5"><a href="#cb101-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">width =</span> <span class="dv">12</span>, <span class="at">height =</span> <span class="dv">5</span></span>
+<span id="cb101-5"><a href="#cb101-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">width =</span> <span class="dv">12</span>, <span class="at">height =</span> <span class="dv">5</span>, <span class="at">rank_by =</span> <span class="st">"train_cv"</span></span>
 <span id="cb101-6"><a href="#cb101-6" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb101-7"><a href="#cb101-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb101-8"><a href="#cb101-8" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotModelParallel</span>(</span>
 <span id="cb101-9"><a href="#cb101-9" aria-hidden="true" tabindex="-1"></a>  model_obj, <span class="at">top_n =</span> <span class="dv">4</span>,</span>
 <span id="cb101-10"><a href="#cb101-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">metrics =</span> <span class="fu">c</span>(<span class="st">"auc"</span>, <span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span>, <span class="st">"accuracy_score"</span>, <span class="st">"f1_score"</span>),</span>
-<span id="cb101-11"><a href="#cb101-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir</span>
+<span id="cb101-11"><a href="#cb101-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir, <span class="at">rank_by =</span> <span class="st">"train_cv"</span></span>
 <span id="cb101-12"><a href="#cb101-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Generating parallel coordinates plot...</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>Plot saved to: ./Module2_Advanced_Output/02_models/model_parallel.pdf </code></pre>
+<pre><code>Plot saved to: ./Module2_Advanced_Output/02_models/model_parallel_train_cv.pdf </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2160,9 +2166,9 @@ Processing model: svmRadial
 </div>
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb107"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pick a trained model to inspect. "rf" is included in the model list above.</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb107"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb107-1"><a href="#cb107-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Pick a trained model to inspect. "C5.0" is included in the model list above.</span></span>
 <span id="cb107-2"><a href="#cb107-2" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotConfusionMatrix</span>(model_obj, <span class="at">test_data =</span> model_obj<span class="sc">@</span>split.scale.data<span class="sc">$</span>testing,</span>
-<span id="cb107-3"><a href="#cb107-3" aria-hidden="true" tabindex="-1"></a>                    <span class="at">model_name =</span> <span class="st">"nb"</span>, <span class="at">threshold =</span> <span class="fl">0.6</span>, <span class="at">prevalence =</span> <span class="fl">0.3</span>,</span>
+<span id="cb107-3"><a href="#cb107-3" aria-hidden="true" tabindex="-1"></a>                    <span class="at">model_name =</span> <span class="st">"C5.0"</span>, <span class="at">threshold =</span> <span class="fl">0.6</span>, <span class="at">prevalence =</span> <span class="fl">0.3</span>,</span>
 <span id="cb107-4"><a href="#cb107-4" aria-hidden="true" tabindex="-1"></a>                    <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -2175,23 +2181,23 @@ Final predicted levels: [Healthy Control, Case]
 ----------------------------------------
 Performance Metrics (test set)
 ----------------------------------------
-TP = 92 | TN = 65 | FP = 6 | FN = 16
+TP = 94 | TN = 64 | FP = 7 | FN = 14
 Total N = 179
-Accuracy     = 0.877 (87.7%)
-Sensitivity  = 0.852 (85.2%)   [Recall / TPR]
-Specificity  = 0.915 (91.5%)   [TNR]
-PPV (Precision) = 0.939 (93.9%)
-NPV             = 0.802 (80.2%)
+Accuracy     = 0.883 (88.3%)
+Sensitivity  = 0.870 (87.0%)   [Recall / TPR]
+Specificity  = 0.901 (90.1%)   [TNR]
+PPV (Precision) = 0.931 (93.1%)
+NPV             = 0.821 (82.1%)
 Prevalence (test) = 0.603 (60.3%)
 
 ----------------------------------------
 Adjusted for population prevalence = 0.300 (30.0%)
 ----------------------------------------
-Adjusted PPV (true positive prediction) = 0.812 (81.2%)
-Adjusted NPV (true negative prediction) = 0.935 (93.5%)</code></pre>
+Adjusted PPV (true positive prediction) = 0.791 (79.1%)
+Adjusted NPV (true negative prediction) = 0.942 (94.2%)</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[OK] Plot saved to: ./Module2_Advanced_Output/02_models/confusion_nb_thr060_prev030.pdf</code></pre>
+<pre><code>[OK] Plot saved to: ./Module2_Advanced_Output/02_models/confusion_C5.0_thr060_prev030.pdf</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2202,7 +2208,7 @@ Adjusted NPV (true negative prediction) = 0.935 (93.5%)</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb112"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"nb"</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb112"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"C5.0"</span>,</span>
 <span id="cb112-2"><a href="#cb112-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">test_data =</span> model_obj<span class="sc">@</span>filtered.set<span class="sc">$</span>training,</span>
 <span id="cb112-3"><a href="#cb112-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
@@ -2214,42 +2220,42 @@ Positive Level (Assumed levels[2]): Case
 Positive Samples: 254 / 422 
 
 ===== Predicted Probability Distribution =====
-    Min.  1st Qu.   Median     Mean  3rd Qu.     Max. 
-0.000777 0.051986 0.737842 0.543449 0.934847 1.000000 
-Standard Deviation: 0.4101146 
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+ 0.0000  0.1822  0.7780  0.5973  0.9197  1.0000 
+Standard Deviation: 0.3666951 
 
-Brier Score (Lower is better, range 0-0.25): 0.0788 
+Brier Score (Lower is better, range 0-0.25): 0.0533 
 
 ===== Calibration Parameters (Logit) =====
-Intercept: 0.786 (Ideal: 0)
-Slope:     1.029 (Ideal: 1)
-Warning: Large intercept suggests global probability shift.
+Intercept: -0.279 (Ideal: 0)
+Slope:     2.128 (Ideal: 1)
+Warning: Slope deviation suggests poor calibration at extremes.
 Auto-selected equal-width binning, n_bins=10
 
 ===== Binning Calibration Summary (n_bins = 10 ) =====
 # A tibble: 10 × 4
    bin       mean_pred obs_rate     n
    &lt;fct&gt;         &lt;dbl&gt;    &lt;dbl&gt; &lt;int&gt;
- 1 [0,0.1]      0.0326   0.0368   136
- 2 (0.1,0.2]    0.141    0.35      20
- 3 (0.2,0.3]    0.242    0.875      8
- 4 (0.3,0.4]    0.352    0.714      7
- 5 (0.4,0.5]    0.457    0.444      9
- 6 (0.5,0.6]    0.554    0.571      7
- 7 (0.6,0.7]    0.634    0.909     11
- 8 (0.7,0.8]    0.752    0.848     33
- 9 (0.8,0.9]    0.851    0.902     51
-10 (0.9,1]      0.961    0.986    140
+ 1 [0,0.1]      0.0613    0        80
+ 2 (0.1,0.2]    0.157     0        36
+ 3 (0.2,0.3]    0.256     0.174    23
+ 4 (0.3,0.4]    0.350     0.143    14
+ 5 (0.4,0.5]    0.464     0.429     7
+ 6 (0.5,0.6]    0.559     0.4      10
+ 7 (0.6,0.7]    0.653     0.65     20
+ 8 (0.7,0.8]    0.753     0.935    31
+ 9 (0.8,0.9]    0.858     0.973    75
+10 (0.9,1]      0.961     1       126
 
-Mean Absolute Calibration Error (Eavg): 0.1685 </code></pre>
+Mean Absolute Calibration Error (Eavg): 0.1041 </code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
-Plot saved to: ./Module2_Advanced_Output/02_models/Calibration_nb.pdf </code></pre>
+Plot saved to: ./Module2_Advanced_Output/02_models/Calibration_C5.0.pdf </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb115"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb115-1"><a href="#cb115-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"nb"</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb115"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb115-1"><a href="#cb115-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"C5.0"</span>,</span>
 <span id="cb115-2"><a href="#cb115-2" aria-hidden="true" tabindex="-1"></a>                <span class="at">test_data =</span> model_obj<span class="sc">@</span>filtered.set<span class="sc">$</span>testing, </span>
 <span id="cb115-3"><a href="#cb115-3" aria-hidden="true" tabindex="-1"></a>                <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
@@ -2261,38 +2267,38 @@ Positive Level (Assumed levels[2]): Case
 Positive Samples: 108 / 179 
 
 ===== Predicted Probability Distribution =====
-    Min.  1st Qu.   Median     Mean  3rd Qu.     Max. 
-0.004576 0.058902 0.667170 0.534256 0.941597 0.999621 
-Standard Deviation: 0.4003827 
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+ 0.0000  0.2197  0.6949  0.5736  0.8731  1.0000 
+Standard Deviation: 0.3506139 
 
-Brier Score (Lower is better, range 0-0.25): 0.0944 
+Brier Score (Lower is better, range 0-0.25): 0.1028 
 
 ===== Calibration Parameters (Logit) =====
-Intercept: 0.757 (Ideal: 0)
-Slope:     0.927 (Ideal: 1)
-Warning: Large intercept suggests global probability shift.
+Intercept: 0.237 (Ideal: 0)
+Slope:     0.718 (Ideal: 1)
+Warning: Slope deviation suggests poor calibration at extremes.
 Auto-selected equal-width binning, n_bins=10
 
 ===== Binning Calibration Summary (n_bins = 10 ) =====
 # A tibble: 10 × 4
    bin       mean_pred obs_rate     n
    &lt;fct&gt;         &lt;dbl&gt;    &lt;dbl&gt; &lt;int&gt;
- 1 [0,0.1]      0.0373   0.0536    56
- 2 (0.1,0.2]    0.154    0.667      6
- 3 (0.2,0.3]    0.239    0.222      9
- 4 (0.3,0.4]    0.365    0.667      3
- 5 (0.4,0.5]    0.442    0.6        5
- 6 (0.5,0.6]    0.549    1          2
- 7 (0.6,0.7]    0.653    0.929     14
- 8 (0.7,0.8]    0.756    0.875      8
- 9 (0.8,0.9]    0.854    0.895     19
-10 (0.9,1]      0.959    0.965     57
+ 1 [0,0.1]      0.0543   0.0385    26
+ 2 (0.1,0.2]    0.170    0.0556    18
+ 3 (0.2,0.3]    0.239    0.235     17
+ 4 (0.3,0.4]    0.337    0.667      6
+ 5 (0.4,0.5]    0.436    0.333      6
+ 6 (0.5,0.6]    0.530    0.4        5
+ 7 (0.6,0.7]    0.655    0.917     12
+ 8 (0.7,0.8]    0.765    0.944     18
+ 9 (0.8,0.9]    0.846    0.931     29
+10 (0.9,1]      0.969    0.929     42
 
-Mean Absolute Calibration Error (Eavg): 0.1898 </code></pre>
+Mean Absolute Calibration Error (Eavg): 0.1263 </code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
-Plot saved to: ./Module2_Advanced_Output/02_models/Calibration_nb.pdf </code></pre>
+Plot saved to: ./Module2_Advanced_Output/02_models/Calibration_C5.0.pdf </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2480,14 +2486,26 @@ Ensemble 'Weighted' created.</code></pre>
 <span id="cb133-6"><a href="#cb133-6" aria-hidden="true" tabindex="-1"></a>model_obj <span class="ot">&lt;-</span> <span class="fu">SelectBestModel</span>(model_obj, <span class="at">metric =</span> <span class="st">"auc"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Best model ( auc ):  nb </code></pre>
+<pre><code>Best model by training-set CV  auc  ( auc ):  C5.0 
+
+---- Training-set CV comparison (auc) ----
+     Model   CV_Mean      CV_SD     CV_F1
+      C5.0 0.9416986 0.03415490 0.9148891
+ svmRadial 0.9390441 0.02954969 0.9252465
+        rf 0.9373829 0.02990149 0.9197701
+        nb 0.9365212 0.02462882 0.8934543
+       knn 0.9356784 0.02166255 0.9130399
+       lda 0.9344831 0.02655720 0.9115954
+       glm 0.9329484 0.02640554 0.9114018
+    glmnet 0.9327737 0.02629225 0.9114018
+     rpart 0.9007407 0.02455467 0.8993411</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb135"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb135-1"><a href="#cb135-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Best single model:"</span>, model_obj<span class="sc">@</span>best.model.result<span class="sc">$</span>model_type, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Best single model: nb </code></pre>
+<pre><code>Best single model: C5.0 </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2529,7 +2547,7 @@ Ensemble 'Weighted' created.</code></pre>
 <span id="cb138-26"><a href="#cb138-26" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Best model type:"</span>, best_method, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Best model type: nb </code></pre>
+<pre><code>Best model type: C5.0 </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2538,12 +2556,12 @@ Ensemble 'Weighted' created.</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 ========================================
-  Hyperparameters for: nb 
+  Hyperparameters for: C5.0 
 ========================================
- parameter                label   class                 default_range
-        fL   Laplace Correction numeric [0, 1]  # please set manually
- usekernel    Distribution Type logical [0, 1]  # please set manually
-    adjust Bandwidth Adjustment numeric [0, 1]  # please set manually
+ parameter                 label     class                 default_range
+    trials # Boosting Iterations   numeric [0, 1]  # please set manually
+     model            Model Type character [0, 1]  # please set manually
+    winnow                Winnow   logical [0, 1]  # please set manually
 
 Use these parameters to build bounds with BuildTuningBounds().
 You can modify the default ranges as needed.</code></pre>
@@ -2591,7 +2609,7 @@ You can modify the default ranges as needed.</code></pre>
 <span id="cb142-39"><a href="#cb142-39" aria-hidden="true" tabindex="-1"></a>            model_type, original_auc, comparison_label, tuned_auc))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>&gt;&gt;&gt; Performance comparison for nb — original AUC: 0.9318 | untuned fallback AUC: 0.9318</code></pre>
+<pre><code>&gt;&gt;&gt; Performance comparison for C5.0 — original AUC: 0.9166 | untuned fallback AUC: 0.9166</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2633,7 +2651,7 @@ You can modify the default ranges as needed.</code></pre>
 <span id="cb146-6"><a href="#cb146-6" aria-hidden="true" tabindex="-1"></a>explainer <span class="ot">&lt;-</span> <span class="fu">CreateExplainer</span>(model_obj)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[OK] Explainer created | Label: 'nb' | Pos Class: 'Case' | 7 features</code></pre>
+<pre><code>[OK] Explainer created | Label: 'C5.0' | Pos Class: 'Case' | 7 features</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2643,41 +2661,39 @@ You can modify the default ranges as needed.</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>-- Model Performance ------------------------------------------------------
 Measures for:  classification
-recall     : 0.8897638 
-precision  : 0.9338843 
-f1         : 0.9112903 
-accuracy   : 0.8957346 
-auc        : 0.9611689
+recall     : 0.9645669 
+precision  : 0.9351145 
+f1         : 0.9496124 
+accuracy   : 0.9383886 
+auc        : 0.9868649
 
 Residuals:
-           0%           10%           20%           30%           40% 
--9.572903e-01 -8.127906e-02 -3.536299e-02 -1.735514e-02  5.111083e-06 
-          50%           60%           70%           80%           90% 
- 1.708094e-02  4.515350e-02  8.521137e-02  1.628054e-01  2.983988e-01 
-         100% 
- 9.962699e-01 </code></pre>
+         0%         10%         20%         30%         40%         50% 
+-0.82886126 -0.26297125 -0.13136233 -0.04704107  0.00000000  0.00000000 
+        60%         70%         80%         90%        100% 
+ 0.07290463  0.11415800  0.13640634  0.25153011  0.77975519 </code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>ROC plot saved to: /home/runner/work/icare/icare/Module2_Advanced_Output/04_explainability/performance_roc.pdf </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb151"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb151-1"><a href="#cb151-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ExplainVariableImportance</span>(explainer, <span class="at">B =</span> <span class="dv">10</span>, <span class="at">top_n =</span> <span class="dv">20</span>, <span class="at">filter_zero =</span> <span class="cn">TRUE</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb151"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb151-1"><a href="#cb151-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ExplainVariableImportance</span>(explainer, <span class="at">B =</span> <span class="dv">100</span>, <span class="at">top_n =</span> <span class="dv">20</span>, <span class="at">filter_zero =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb151-2"><a href="#cb151-2" aria-hidden="true" tabindex="-1"></a>                           <span class="at">save_plots =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> xai_dir,</span>
 <span id="cb151-3"><a href="#cb151-3" aria-hidden="true" tabindex="-1"></a>                           <span class="at">plot_width =</span> <span class="dv">8</span>, <span class="at">plot_height =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>-- Variable Importance (Permutation) -------------------------------------
                             variable mean_dropout_loss label
-1                       _full_model_       0.000000000    nb
-2                                sex       0.001120172    nb
-3                    Monocytes_count       0.003501125    nb
-4                     Basophil_count       0.004314304    nb
-5               Mean_platelet_volume       0.014191976    nb
-6                                PCT       0.020261530    nb
-7                  Lymphocytes_count       0.026572460    nb
-8 Platelet_volume_distribution_width       0.260208099    nb
-9                         _baseline_       0.476687289    nb</code></pre>
+1                       _full_model_       0.000000000  C5.0
+2                    Monocytes_count       0.005514975  C5.0
+3                     Basophil_count       0.008791245  C5.0
+4                                sex       0.009565289  C5.0
+5                                PCT       0.016418846  C5.0
+6                  Lymphocytes_count       0.017480432  C5.0
+7               Mean_platelet_volume       0.038559125  C5.0
+8 Platelet_volume_distribution_width       0.341657176  C5.0
+9                         _baseline_       0.486354401  C5.0</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Plot saved to: ./Module2_Advanced_Output/04_explainability/variable_importance.pdf </code></pre>
@@ -2702,13 +2718,13 @@ Residuals:
 
   Top 7 features (by |mean SHAP|):
  Rank                            Feature Mean_Abs_SHAP
-    1 Platelet_volume_distribution_width      0.325471
-    2                  Lymphocytes_count      0.087467
-    3               Mean_platelet_volume      0.050659
-    4                                PCT      0.048331
-    5                    Monocytes_count      0.035689
-    6                     Basophil_count      0.022657
-    7                                sex      0.007208</code></pre>
+    1 Platelet_volume_distribution_width      0.289201
+    2                  Lymphocytes_count      0.071099
+    3               Mean_platelet_volume      0.037541
+    4                                PCT      0.035500
+    5                     Basophil_count      0.028749
+    6                    Monocytes_count      0.021152
+    7                                sex      0.018218</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2719,7 +2735,7 @@ Residuals:
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>-- Single-Observation SHAP Waterfall ----------------------------
-Predicted probability for this observation: 0.6336</code></pre>
+Predicted probability for this observation: 0.8773</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>SHAP individual saved to: ./Module2_Advanced_Output/04_explainability/shap_individual.pdf </code></pre>
@@ -2796,7 +2812,7 @@ Predicted probability for this observation: 0.6336</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb174"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb174-1"><a href="#cb174-1" aria-hidden="true" tabindex="-1"></a>explainer_tuned <span class="ot">&lt;-</span> <span class="fu">CreateExplainer</span>(model_obj, <span class="at">model =</span> tuned_model)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[OK] Explainer created | Label: 'nb' | Pos Class: 'Case' | 7 features</code></pre>
+<pre><code>[OK] Explainer created | Label: 'C5.0' | Pos Class: 'Case' | 7 features</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -2806,15 +2822,15 @@ Predicted probability for this observation: 0.6336</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>-- Variable Importance (Permutation) -------------------------------------
                             variable mean_dropout_loss label
-1                       _full_model_       0.000000000    nb
-2                                sex       0.001087364    nb
-3                    Monocytes_count       0.003355831    nb
-4                     Basophil_count       0.004897825    nb
-5               Mean_platelet_volume       0.012898388    nb
-6                                PCT       0.019342895    nb
-7                  Lymphocytes_count       0.023136952    nb
-8 Platelet_volume_distribution_width       0.257988845    nb
-9                         _baseline_       0.455052493    nb</code></pre>
+1                       _full_model_       0.000000000  C5.0
+2                    Monocytes_count       0.005243485  C5.0
+3                                sex       0.008570022  C5.0
+4                     Basophil_count       0.008852409  C5.0
+5                                PCT       0.015684758  C5.0
+6                  Lymphocytes_count       0.016686586  C5.0
+7               Mean_platelet_volume       0.036713770  C5.0
+8 Platelet_volume_distribution_width       0.338927165  C5.0
+9                         _baseline_       0.478621813  C5.0</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Plot saved to: ./Module2_Advanced_Output/04_explainability/tuned/variable_importance.pdf </code></pre>
@@ -7206,41 +7222,45 @@ HC239                   1.6   &gt;60 years</code></pre>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb193"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb193-1"><a href="#cb193-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ApplyThreshold</span>(thresh, <span class="at">which_threshold =</span> <span class="st">"Youden"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>--- Applied Threshold = 0.2773 ---
+<pre><code>--- Applied Threshold = 0.5815 ---
                  Reference
 Prediction        Healthy Control Case
-  Healthy Control              62    8
-  Case                          9  100
-       Threshold Sensitivity Specificity       PPV       NPV  Accuracy       F1
-Youden  0.277311   0.9259259   0.8732394 0.9174312 0.8857143 0.9050279 0.921659</code></pre>
+  Healthy Control              64   14
+  Case                          7   94
+       Threshold Sensitivity Specificity       PPV       NPV  Accuracy
+Youden 0.5814818   0.8703704   0.9014085 0.9306931 0.8205128 0.8826816
+              F1
+Youden 0.8995215</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb195"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb195-1"><a href="#cb195-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ApplyThreshold</span>(thresh, <span class="at">which_threshold =</span> <span class="st">"PPV_Target"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>--- Applied Threshold = 0.2393 ---
+<pre><code>--- Applied Threshold = 0.4573 ---
                  Reference
 Prediction        Healthy Control Case
-  Healthy Control              60    8
-  Case                         11  100
+  Healthy Control              61   11
+  Case                         10   97
            Threshold Sensitivity Specificity       PPV       NPV  Accuracy
-PPV_Target    0.2393   0.9259259   0.8450704 0.9009009 0.8823529 0.8938547
-                 F1
-PPV_Target 0.913242</code></pre>
+PPV_Target    0.4573   0.8981481   0.8591549 0.9065421 0.8472222 0.8826816
+                  F1
+PPV_Target 0.9023256</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb197"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb197-1"><a href="#cb197-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ApplyThreshold</span>(thresh, <span class="at">which_threshold =</span> <span class="st">"NPV_Target"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>--- Applied Threshold = 0.0046 ---
+<pre><code>--- Applied Threshold = 0.0430 ---
                  Reference
 Prediction        Healthy Control Case
-  Healthy Control               1    0
-  Case                         70  108
-           Threshold Sensitivity Specificity       PPV NPV  Accuracy        F1
-NPV_Target    0.0046           1  0.01408451 0.6067416   1 0.6089385 0.7552448</code></pre>
+  Healthy Control              10    1
+  Case                         61  107
+           Threshold Sensitivity Specificity       PPV       NPV  Accuracy
+NPV_Target     0.043   0.9907407   0.1408451 0.6369048 0.9090909 0.6536313
+                  F1
+NPV_Target 0.7753623</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -7250,12 +7270,12 @@ NPV_Target    0.0046           1  0.01408451 0.6067416   1 0.6089385 0.7552448</
 <pre><code>--- Applied Threshold = 0.5000 ---
                  Reference
 Prediction        Healthy Control Case
-  Healthy Control              65   14
-  Case                          6   94
-            Threshold Sensitivity Specificity  PPV       NPV  Accuracy
-Sensitivity       0.5   0.8703704    0.915493 0.94 0.8227848 0.8882682
+  Healthy Control              61   12
+  Case                         10   96
+            Threshold Sensitivity Specificity       PPV       NPV Accuracy
+Sensitivity       0.5   0.8888889   0.8591549 0.9056604 0.8356164 0.877095
                    F1
-Sensitivity 0.9038462</code></pre>
+Sensitivity 0.8971963</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -7287,9 +7307,9 @@ Sensitivity 0.9038462</code></pre>
 <span id="cb201-26"><a href="#cb201-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Set seed for reproducibility of the random perturbation step.</span></span>
 <span id="cb201-27"><a href="#cb201-27" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">456</span>)</span>
 <span id="cb201-28"><a href="#cb201-28" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb201-29"><a href="#cb201-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Obtain predicted probabilities for the positive class from the internal random forest model</span></span>
+<span id="cb201-29"><a href="#cb201-29" aria-hidden="true" tabindex="-1"></a><span class="co"># Obtain predicted probabilities for the positive class from the internal C5.0 model</span></span>
 <span id="cb201-30"><a href="#cb201-30" aria-hidden="true" tabindex="-1"></a><span class="co"># applied to the test data.</span></span>
-<span id="cb201-31"><a href="#cb201-31" aria-hidden="true" tabindex="-1"></a>my_probs <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>rf, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
+<span id="cb201-31"><a href="#cb201-31" aria-hidden="true" tabindex="-1"></a>my_probs <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>C5<span class="fl">.0</span>, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
 <span id="cb201-32"><a href="#cb201-32" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb201-33"><a href="#cb201-33" aria-hidden="true" tabindex="-1"></a><span class="co"># Simulate predictions from an "external" model by adding random noise to the logit of the probabilities.</span></span>
 <span id="cb201-34"><a href="#cb201-34" aria-hidden="true" tabindex="-1"></a><span class="co"># This is a crude way to generate a second set of probability estimates for comparison.</span></span>
@@ -7316,8 +7336,8 @@ Sensitivity 0.9038462</code></pre>
 <span id="cb201-55"><a href="#cb201-55" aria-hidden="true" tabindex="-1"></a>                      <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> <span class="fu">file.path</span>(clin_dir, <span class="st">"comparison"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Threshold Your Model: 0.2773
-Threshold External Model: 0.3758</code></pre>
+<pre><code>Threshold Your Model: 0.5815
+Threshold External Model: 0.4507</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -7331,7 +7351,7 @@ Threshold External Model: 0.3758</code></pre>
 <span id="cb203-8"><a href="#cb203-8" aria-hidden="true" tabindex="-1"></a>nri_dir <span class="ot">&lt;-</span> <span class="fu">sub_dir</span>(<span class="st">"06_nri_idi"</span>)</span>
 <span id="cb203-9"><a href="#cb203-9" aria-hidden="true" tabindex="-1"></a>true_labels <span class="ot">&lt;-</span> <span class="fu">factor</span>(test_data[[model_obj<span class="sc">@</span>group_col]])</span>
 <span id="cb203-10"><a href="#cb203-10" aria-hidden="true" tabindex="-1"></a>ref_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>glm,  test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
-<span id="cb203-11"><a href="#cb203-11" aria-hidden="true" tabindex="-1"></a>new_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>nb, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
+<span id="cb203-11"><a href="#cb203-11" aria-hidden="true" tabindex="-1"></a>new_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>C5<span class="fl">.0</span>, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
 <span id="cb203-12"><a href="#cb203-12" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb203-13"><a href="#cb203-13" aria-hidden="true" tabindex="-1"></a><span class="co"># Scenario A: both models judged against the same clinical risk thresholds.</span></span>
 <span id="cb203-14"><a href="#cb203-14" aria-hidden="true" tabindex="-1"></a><span class="co"># Set directories: keep these figures inside the chapter's output tree</span></span>
@@ -7341,7 +7361,7 @@ Threshold External Model: 0.3758</code></pre>
 <span id="cb203-18"><a href="#cb203-18" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb203-19"><a href="#cb203-19" aria-hidden="true" tabindex="-1"></a><span class="co"># ROC</span></span>
 <span id="cb203-20"><a href="#cb203-20" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotROCCompare</span>(true_labels, ref_prob, new_prob, </span>
-<span id="cb203-21"><a href="#cb203-21" aria-hidden="true" tabindex="-1"></a>               <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"nb"</span>), <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> save_dir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb203-21"><a href="#cb203-21" aria-hidden="true" tabindex="-1"></a>               <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"C5.0"</span>), <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> save_dir)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>Plot saved to: ./Module2_Advanced_Output/06_nri_idi/manual_results/roc_comparison.pdf </code></pre>
@@ -7359,19 +7379,19 @@ Threshold External Model: 0.3758</code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 $is
-[1] 0.008683901
+[1] 0.007056597
 
 $ip
-[1] 0.08520462
+[1] -0.01650837
 
 $idi
-[1] 0.09388852
+[1] -0.00945177
 
 $ci
-  metric    estimate       lower      upper
-1     IS 0.008683901 -0.04029481 0.06504136
-2     IP 0.085204623  0.05348813 0.11644240
-3    IDI 0.093888523  0.03678714 0.15753561</code></pre>
+  metric     estimate       lower       upper
+1     IS  0.007056597 -0.02887772 0.050217506
+2     IP -0.016508367 -0.04252223 0.008658162
+3    IDI -0.009451770 -0.05395604 0.034857728</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -7385,9 +7405,9 @@ $ci
 </details>
 <div class="cell-output cell-output-stdout">
 <pre><code>
-NRI Events: -0.08333333 
-NRI Non-Events: 0.3802817 
-Total NRI: 0.2969484 </code></pre>
+NRI Events: -0.0462963 
+NRI Non-Events: -0.1690141 
+Total NRI: -0.2153104 </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -7447,7 +7467,7 @@ Total NRI: 0.2969484 </code></pre>
 <span id="cb218-17"><a href="#cb218-17" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(nri_res<span class="sc">$</span>nri_total)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.0937663</code></pre>
+<pre><code>[1] 0.05594679</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -7469,23 +7489,23 @@ Total NRI: 0.2969484 </code></pre>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 $is
-[1] 0.008683901
+[1] 0.007056597
 
 $ip
-[1] 0.08520462
+[1] -0.01650837
 
 $idi
-[1] 0.09388852
+[1] -0.00945177
 
 $ci
-  metric    estimate       lower      upper
-1     IS 0.008683901 -0.04818525 0.06552147
-2     IP 0.085204623  0.05777544 0.11878047
-3    IDI 0.093888523  0.02842401 0.15768741</code></pre>
+  metric     estimate       lower       upper
+1     IS  0.007056597 -0.02931545 0.046731452
+2     IP -0.016508367 -0.03985249 0.007667369
+3    IDI -0.009451770 -0.05213150 0.040617270</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb225"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb225-1"><a href="#cb225-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotROCCompare</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"nb"</span>), <span class="at">show_ci =</span> <span class="cn">FALSE</span>,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb225"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb225-1"><a href="#cb225-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotROCCompare</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"C5.0"</span>), <span class="at">show_ci =</span> <span class="cn">FALSE</span>,</span>
 <span id="cb225-2"><a href="#cb225-2" aria-hidden="true" tabindex="-1"></a>               <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> <span class="fu">file.path</span>(nri_dir, <span class="st">"roc"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -7493,7 +7513,7 @@ $ci
 </div>
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb227"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb227-1"><a href="#cb227-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotPredDist</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"nb"</span>),</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb227"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb227-1"><a href="#cb227-1" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotPredDist</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"C5.0"</span>),</span>
 <span id="cb227-2"><a href="#cb227-2" aria-hidden="true" tabindex="-1"></a>             <span class="at">outcome_labels =</span> <span class="fu">levels</span>(true_labels), <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> <span class="fu">file.path</span>(nri_dir, <span class="st">"dist"</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
@@ -7971,14 +7991,20 @@ $ci
 <span id="cb236-7"><a href="#cb236-7" aria-hidden="true" tabindex="-1"></a><span class="do">## 13.3 Interactive Shiny app — only launched in an interactive session so</span></span>
 <span id="cb236-8"><a href="#cb236-8" aria-hidden="true" tabindex="-1"></a><span class="do">## this script can still run non-interactively (e.g. via `Rscript`).</span></span>
 <span id="cb236-9"><a href="#cb236-9" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(bslib); <span class="fu">library</span>(shiny); <span class="fu">library</span>(plotly)</span>
-<span id="cb236-10"><a href="#cb236-10" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">interactive</span>()) {</span>
-<span id="cb236-11"><a href="#cb236-11" aria-hidden="true" tabindex="-1"></a>  icare<span class="sc">::</span><span class="fu">deploy_clinlab_app</span>(deploy_manager, <span class="at">title =</span> <span class="st">"Clinlabomics Intelligence"</span>)</span>
-<span id="cb236-12"><a href="#cb236-12" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb236-13"><a href="#cb236-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">"Interactive deployment app skipped during non-interactive book rendering."</span>)</span>
-<span id="cb236-14"><a href="#cb236-14" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb236-10"><a href="#cb236-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb236-11"><a href="#cb236-11" aria-hidden="true" tabindex="-1"></a>deploy_manager<span class="sc">$</span>preprocess_columns <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(</span>
+<span id="cb236-12"><a href="#cb236-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(deploy_manager<span class="sc">$</span>ref_data),</span>
+<span id="cb236-13"><a href="#cb236-13" aria-hidden="true" tabindex="-1"></a>  deploy_manager<span class="sc">$</span>group_col</span>
+<span id="cb236-14"><a href="#cb236-14" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb236-15"><a href="#cb236-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb236-16"><a href="#cb236-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb236-17"><a href="#cb236-17" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb236-16"><a href="#cb236-16" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">interactive</span>()) {</span>
+<span id="cb236-17"><a href="#cb236-17" aria-hidden="true" tabindex="-1"></a>  icare<span class="sc">::</span><span class="fu">deploy_clinlab_app</span>(deploy_manager, <span class="at">title =</span> <span class="st">"Clinlabomics Intelligence"</span>)</span>
+<span id="cb236-18"><a href="#cb236-18" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb236-19"><a href="#cb236-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">"Interactive deployment app skipped during non-interactive book rendering."</span>)</span>
+<span id="cb236-20"><a href="#cb236-20" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb236-21"><a href="#cb236-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb236-22"><a href="#cb236-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb236-23"><a href="#cb236-23" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 </section>
@@ -8909,32 +8935,32 @@ $ci
 <span id="cb245-340"><a href="#cb245-340" aria-hidden="true" tabindex="-1"></a><span class="co">#| out-width: '100%'</span></span>
 <span id="cb245-341"><a href="#cb245-341" aria-hidden="true" tabindex="-1"></a><span class="co"># 7. Model Comparison Visualizations</span></span>
 <span id="cb245-342"><a href="#cb245-342" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
-<span id="cb245-343"><a href="#cb245-343" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotTopModelAUC</span>(model_obj, <span class="at">top_n =</span> <span class="dv">4</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
+<span id="cb245-343"><a href="#cb245-343" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotTopModelAUC</span>(model_obj, <span class="at">top_n =</span> <span class="dv">4</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir,<span class="at">rank_by =</span> <span class="st">"train_cv"</span>)</span>
 <span id="cb245-344"><a href="#cb245-344" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotProbDensity</span>(model_obj, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
 <span id="cb245-345"><a href="#cb245-345" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotModelComparison</span>(</span>
 <span id="cb245-346"><a href="#cb245-346" aria-hidden="true" tabindex="-1"></a>  model_obj, <span class="at">top_n =</span> <span class="dv">4</span>,</span>
 <span id="cb245-347"><a href="#cb245-347" aria-hidden="true" tabindex="-1"></a>  <span class="at">metrics =</span> <span class="fu">c</span>(<span class="st">"auc"</span>, <span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span>, <span class="st">"accuracy_score"</span>, <span class="st">"f1_score"</span>),</span>
 <span id="cb245-348"><a href="#cb245-348" aria-hidden="true" tabindex="-1"></a>  <span class="at">palette_name =</span> <span class="st">"Darjeeling1"</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir,</span>
-<span id="cb245-349"><a href="#cb245-349" aria-hidden="true" tabindex="-1"></a>  <span class="at">width =</span> <span class="dv">12</span>, <span class="at">height =</span> <span class="dv">5</span></span>
+<span id="cb245-349"><a href="#cb245-349" aria-hidden="true" tabindex="-1"></a>  <span class="at">width =</span> <span class="dv">12</span>, <span class="at">height =</span> <span class="dv">5</span>, <span class="at">rank_by =</span> <span class="st">"train_cv"</span></span>
 <span id="cb245-350"><a href="#cb245-350" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb245-351"><a href="#cb245-351" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb245-352"><a href="#cb245-352" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotModelParallel</span>(</span>
 <span id="cb245-353"><a href="#cb245-353" aria-hidden="true" tabindex="-1"></a>  model_obj, <span class="at">top_n =</span> <span class="dv">4</span>,</span>
 <span id="cb245-354"><a href="#cb245-354" aria-hidden="true" tabindex="-1"></a>  <span class="at">metrics =</span> <span class="fu">c</span>(<span class="st">"auc"</span>, <span class="st">"Sensitivity"</span>, <span class="st">"Specificity"</span>, <span class="st">"accuracy_score"</span>, <span class="st">"f1_score"</span>),</span>
-<span id="cb245-355"><a href="#cb245-355" aria-hidden="true" tabindex="-1"></a>  <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir</span>
+<span id="cb245-355"><a href="#cb245-355" aria-hidden="true" tabindex="-1"></a>  <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir, <span class="at">rank_by =</span> <span class="st">"train_cv"</span></span>
 <span id="cb245-356"><a href="#cb245-356" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb245-357"><a href="#cb245-357" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotMultiROC</span>(model_obj, <span class="at">test_data =</span> model_obj<span class="sc">@</span>split.scale.data<span class="sc">$</span>testing,</span>
 <span id="cb245-358"><a href="#cb245-358" aria-hidden="true" tabindex="-1"></a>             <span class="at">palette_name =</span> <span class="st">"Darjeeling1"</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
 <span id="cb245-359"><a href="#cb245-359" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-360"><a href="#cb245-360" aria-hidden="true" tabindex="-1"></a><span class="co"># Pick a trained model to inspect. "rf" is included in the model list above.</span></span>
+<span id="cb245-360"><a href="#cb245-360" aria-hidden="true" tabindex="-1"></a><span class="co"># Pick a trained model to inspect. "C5.0" is included in the model list above.</span></span>
 <span id="cb245-361"><a href="#cb245-361" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotConfusionMatrix</span>(model_obj, <span class="at">test_data =</span> model_obj<span class="sc">@</span>split.scale.data<span class="sc">$</span>testing,</span>
-<span id="cb245-362"><a href="#cb245-362" aria-hidden="true" tabindex="-1"></a>                    <span class="at">model_name =</span> <span class="st">"nb"</span>, <span class="at">threshold =</span> <span class="fl">0.6</span>, <span class="at">prevalence =</span> <span class="fl">0.3</span>,</span>
+<span id="cb245-362"><a href="#cb245-362" aria-hidden="true" tabindex="-1"></a>                    <span class="at">model_name =</span> <span class="st">"C5.0"</span>, <span class="at">threshold =</span> <span class="fl">0.6</span>, <span class="at">prevalence =</span> <span class="fl">0.3</span>,</span>
 <span id="cb245-363"><a href="#cb245-363" aria-hidden="true" tabindex="-1"></a>                    <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
 <span id="cb245-364"><a href="#cb245-364" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotFeatureImportance</span>(model_obj, <span class="at">top_n =</span> <span class="dv">20</span>, <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
-<span id="cb245-365"><a href="#cb245-365" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"nb"</span>,</span>
+<span id="cb245-365"><a href="#cb245-365" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"C5.0"</span>,</span>
 <span id="cb245-366"><a href="#cb245-366" aria-hidden="true" tabindex="-1"></a>                <span class="at">test_data =</span> model_obj<span class="sc">@</span>filtered.set<span class="sc">$</span>training,</span>
 <span id="cb245-367"><a href="#cb245-367" aria-hidden="true" tabindex="-1"></a>                <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
-<span id="cb245-368"><a href="#cb245-368" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"nb"</span>,</span>
+<span id="cb245-368"><a href="#cb245-368" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotCalibration</span>(model_obj, <span class="at">model_name =</span> <span class="st">"C5.0"</span>,</span>
 <span id="cb245-369"><a href="#cb245-369" aria-hidden="true" tabindex="-1"></a>                <span class="at">test_data =</span> model_obj<span class="sc">@</span>filtered.set<span class="sc">$</span>testing, </span>
 <span id="cb245-370"><a href="#cb245-370" aria-hidden="true" tabindex="-1"></a>                <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> model_dir)</span>
 <span id="cb245-371"><a href="#cb245-371" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
@@ -9127,7 +9153,7 @@ $ci
 <span id="cb245-558"><a href="#cb245-558" aria-hidden="true" tabindex="-1"></a>explainer <span class="ot">&lt;-</span> <span class="fu">CreateExplainer</span>(model_obj)</span>
 <span id="cb245-559"><a href="#cb245-559" aria-hidden="true" tabindex="-1"></a><span class="fu">ExplainModelPerformance</span>(explainer, <span class="at">geom =</span> <span class="st">"roc"</span>, <span class="at">save_plots =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> xai_dir,</span>
 <span id="cb245-560"><a href="#cb245-560" aria-hidden="true" tabindex="-1"></a>                        <span class="at">plot_width =</span> <span class="dv">6</span>, <span class="at">plot_height =</span> <span class="dv">5</span>)</span>
-<span id="cb245-561"><a href="#cb245-561" aria-hidden="true" tabindex="-1"></a><span class="fu">ExplainVariableImportance</span>(explainer, <span class="at">B =</span> <span class="dv">10</span>, <span class="at">top_n =</span> <span class="dv">20</span>, <span class="at">filter_zero =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb245-561"><a href="#cb245-561" aria-hidden="true" tabindex="-1"></a><span class="fu">ExplainVariableImportance</span>(explainer, <span class="at">B =</span> <span class="dv">100</span>, <span class="at">top_n =</span> <span class="dv">20</span>, <span class="at">filter_zero =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb245-562"><a href="#cb245-562" aria-hidden="true" tabindex="-1"></a>                           <span class="at">save_plots =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> xai_dir,</span>
 <span id="cb245-563"><a href="#cb245-563" aria-hidden="true" tabindex="-1"></a>                           <span class="at">plot_width =</span> <span class="dv">8</span>, <span class="at">plot_height =</span> <span class="dv">5</span>)</span>
 <span id="cb245-564"><a href="#cb245-564" aria-hidden="true" tabindex="-1"></a></span>
@@ -9251,9 +9277,9 @@ $ci
 <span id="cb245-682"><a href="#cb245-682" aria-hidden="true" tabindex="-1"></a><span class="co"># Set seed for reproducibility of the random perturbation step.</span></span>
 <span id="cb245-683"><a href="#cb245-683" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">456</span>)</span>
 <span id="cb245-684"><a href="#cb245-684" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-685"><a href="#cb245-685" aria-hidden="true" tabindex="-1"></a><span class="co"># Obtain predicted probabilities for the positive class from the internal random forest model</span></span>
+<span id="cb245-685"><a href="#cb245-685" aria-hidden="true" tabindex="-1"></a><span class="co"># Obtain predicted probabilities for the positive class from the internal C5.0 model</span></span>
 <span id="cb245-686"><a href="#cb245-686" aria-hidden="true" tabindex="-1"></a><span class="co"># applied to the test data.</span></span>
-<span id="cb245-687"><a href="#cb245-687" aria-hidden="true" tabindex="-1"></a>my_probs <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>rf, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
+<span id="cb245-687"><a href="#cb245-687" aria-hidden="true" tabindex="-1"></a>my_probs <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>C5<span class="fl">.0</span>, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
 <span id="cb245-688"><a href="#cb245-688" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb245-689"><a href="#cb245-689" aria-hidden="true" tabindex="-1"></a><span class="co"># Simulate predictions from an "external" model by adding random noise to the logit of the probabilities.</span></span>
 <span id="cb245-690"><a href="#cb245-690" aria-hidden="true" tabindex="-1"></a><span class="co"># This is a crude way to generate a second set of probability estimates for comparison.</span></span>
@@ -9289,7 +9315,7 @@ $ci
 <span id="cb245-720"><a href="#cb245-720" aria-hidden="true" tabindex="-1"></a>nri_dir <span class="ot">&lt;-</span> <span class="fu">sub_dir</span>(<span class="st">"06_nri_idi"</span>)</span>
 <span id="cb245-721"><a href="#cb245-721" aria-hidden="true" tabindex="-1"></a>true_labels <span class="ot">&lt;-</span> <span class="fu">factor</span>(test_data[[model_obj<span class="sc">@</span>group_col]])</span>
 <span id="cb245-722"><a href="#cb245-722" aria-hidden="true" tabindex="-1"></a>ref_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>glm,  test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
-<span id="cb245-723"><a href="#cb245-723" aria-hidden="true" tabindex="-1"></a>new_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>nb, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
+<span id="cb245-723"><a href="#cb245-723" aria-hidden="true" tabindex="-1"></a>new_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(model_obj<span class="sc">@</span>train.models<span class="sc">$</span>C5<span class="fl">.0</span>, test_data, <span class="at">type =</span> <span class="st">"prob"</span>)[, positive]</span>
 <span id="cb245-724"><a href="#cb245-724" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb245-725"><a href="#cb245-725" aria-hidden="true" tabindex="-1"></a><span class="co"># Scenario A: both models judged against the same clinical risk thresholds.</span></span>
 <span id="cb245-726"><a href="#cb245-726" aria-hidden="true" tabindex="-1"></a><span class="co"># Set directories: keep these figures inside the chapter's output tree</span></span>
@@ -9299,7 +9325,7 @@ $ci
 <span id="cb245-730"><a href="#cb245-730" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb245-731"><a href="#cb245-731" aria-hidden="true" tabindex="-1"></a><span class="co"># ROC</span></span>
 <span id="cb245-732"><a href="#cb245-732" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotROCCompare</span>(true_labels, ref_prob, new_prob, </span>
-<span id="cb245-733"><a href="#cb245-733" aria-hidden="true" tabindex="-1"></a>               <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"nb"</span>), <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> save_dir)</span>
+<span id="cb245-733"><a href="#cb245-733" aria-hidden="true" tabindex="-1"></a>               <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"C5.0"</span>), <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> save_dir)</span>
 <span id="cb245-734"><a href="#cb245-734" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb245-735"><a href="#cb245-735" aria-hidden="true" tabindex="-1"></a><span class="co"># IDI</span></span>
 <span id="cb245-736"><a href="#cb245-736" aria-hidden="true" tabindex="-1"></a>idi <span class="ot">&lt;-</span> <span class="fu">PlotIDICurve</span>(true_labels, ref_prob, new_prob, <span class="at">positive =</span> positive, </span>
@@ -9352,9 +9378,9 @@ $ci
 <span id="cb245-783"><a href="#cb245-783" aria-hidden="true" tabindex="-1"></a>               <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> <span class="fu">file.path</span>(nri_dir, <span class="st">"heatmap"</span>))</span>
 <span id="cb245-784"><a href="#cb245-784" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotIDICurve</span>(true_labels, ref_prob, new_prob, <span class="at">risk_thresholds =</span> <span class="fu">c</span>(<span class="fl">0.02</span>, <span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.95</span>),<span class="at">positive =</span> positive,</span>
 <span id="cb245-785"><a href="#cb245-785" aria-hidden="true" tabindex="-1"></a>             <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> <span class="fu">file.path</span>(nri_dir, <span class="st">"idi"</span>),<span class="at">conf_int =</span> T)</span>
-<span id="cb245-786"><a href="#cb245-786" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotROCCompare</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"nb"</span>), <span class="at">show_ci =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb245-786"><a href="#cb245-786" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotROCCompare</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"C5.0"</span>), <span class="at">show_ci =</span> <span class="cn">FALSE</span>,</span>
 <span id="cb245-787"><a href="#cb245-787" aria-hidden="true" tabindex="-1"></a>               <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> <span class="fu">file.path</span>(nri_dir, <span class="st">"roc"</span>))</span>
-<span id="cb245-788"><a href="#cb245-788" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotPredDist</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"nb"</span>),</span>
+<span id="cb245-788"><a href="#cb245-788" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotPredDist</span>(true_labels, ref_prob, new_prob, <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"glm"</span>, <span class="st">"C5.0"</span>),</span>
 <span id="cb245-789"><a href="#cb245-789" aria-hidden="true" tabindex="-1"></a>             <span class="at">outcome_labels =</span> <span class="fu">levels</span>(true_labels), <span class="at">save_plot =</span> <span class="cn">TRUE</span>, <span class="at">save_dir =</span> <span class="fu">file.path</span>(nri_dir, <span class="st">"dist"</span>))</span>
 <span id="cb245-790"><a href="#cb245-790" aria-hidden="true" tabindex="-1"></a><span class="fu">PlotThresholdNRI</span>(true_labels, ref_prob, new_prob, <span class="at">save_plot =</span> <span class="cn">TRUE</span>,</span>
 <span id="cb245-791"><a href="#cb245-791" aria-hidden="true" tabindex="-1"></a>                  <span class="at">save_dir =</span> <span class="fu">file.path</span>(nri_dir, <span class="st">"threshold_scan"</span>))</span>
@@ -9412,36 +9438,42 @@ $ci
 <span id="cb245-843"><a href="#cb245-843" aria-hidden="true" tabindex="-1"></a><span class="do">## 13.3 Interactive Shiny app — only launched in an interactive session so</span></span>
 <span id="cb245-844"><a href="#cb245-844" aria-hidden="true" tabindex="-1"></a><span class="do">## this script can still run non-interactively (e.g. via `Rscript`).</span></span>
 <span id="cb245-845"><a href="#cb245-845" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(bslib); <span class="fu">library</span>(shiny); <span class="fu">library</span>(plotly)</span>
-<span id="cb245-846"><a href="#cb245-846" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">interactive</span>()) {</span>
-<span id="cb245-847"><a href="#cb245-847" aria-hidden="true" tabindex="-1"></a>  icare<span class="sc">::</span><span class="fu">deploy_clinlab_app</span>(deploy_manager, <span class="at">title =</span> <span class="st">"Clinlabomics Intelligence"</span>)</span>
-<span id="cb245-848"><a href="#cb245-848" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb245-849"><a href="#cb245-849" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">"Interactive deployment app skipped during non-interactive book rendering."</span>)</span>
-<span id="cb245-850"><a href="#cb245-850" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb245-846"><a href="#cb245-846" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb245-847"><a href="#cb245-847" aria-hidden="true" tabindex="-1"></a>deploy_manager<span class="sc">$</span>preprocess_columns <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(</span>
+<span id="cb245-848"><a href="#cb245-848" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(deploy_manager<span class="sc">$</span>ref_data),</span>
+<span id="cb245-849"><a href="#cb245-849" aria-hidden="true" tabindex="-1"></a>  deploy_manager<span class="sc">$</span>group_col</span>
+<span id="cb245-850"><a href="#cb245-850" aria-hidden="true" tabindex="-1"></a>)</span>
 <span id="cb245-851"><a href="#cb245-851" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-852"><a href="#cb245-852" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-853"><a href="#cb245-853" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
-<span id="cb245-854"><a href="#cb245-854" aria-hidden="true" tabindex="-1"></a><span class="in">````</span></span>
-<span id="cb245-855"><a href="#cb245-855" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-856"><a href="#cb245-856" aria-hidden="true" tabindex="-1"></a><span class="fu">### 14 Save the Final Model Object</span></span>
+<span id="cb245-852"><a href="#cb245-852" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">interactive</span>()) {</span>
+<span id="cb245-853"><a href="#cb245-853" aria-hidden="true" tabindex="-1"></a>  icare<span class="sc">::</span><span class="fu">deploy_clinlab_app</span>(deploy_manager, <span class="at">title =</span> <span class="st">"Clinlabomics Intelligence"</span>)</span>
+<span id="cb245-854"><a href="#cb245-854" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb245-855"><a href="#cb245-855" aria-hidden="true" tabindex="-1"></a>  <span class="fu">message</span>(<span class="st">"Interactive deployment app skipped during non-interactive book rendering."</span>)</span>
+<span id="cb245-856"><a href="#cb245-856" aria-hidden="true" tabindex="-1"></a>}</span>
 <span id="cb245-857"><a href="#cb245-857" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-858"><a href="#cb245-858" aria-hidden="true" tabindex="-1"></a>This section trains and compares candidate models. Select models using discrimination, calibration, stability, and clinical utility together.</span>
-<span id="cb245-859"><a href="#cb245-859" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-860"><a href="#cb245-860" aria-hidden="true" tabindex="-1"></a><span class="in">````{r}</span></span>
-<span id="cb245-861"><a href="#cb245-861" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: module2-advanced-26</span></span>
-<span id="cb245-862"><a href="#cb245-862" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
-<span id="cb245-863"><a href="#cb245-863" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
-<span id="cb245-864"><a href="#cb245-864" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
-<span id="cb245-865"><a href="#cb245-865" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-show: hold</span></span>
-<span id="cb245-866"><a href="#cb245-866" aria-hidden="true" tabindex="-1"></a><span class="co">#| out-width: '100%'</span></span>
-<span id="cb245-867"><a href="#cb245-867" aria-hidden="true" tabindex="-1"></a><span class="co"># 14. Save the Final Model Object</span></span>
-<span id="cb245-868"><a href="#cb245-868" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
-<span id="cb245-869"><a href="#cb245-869" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(model_obj, <span class="at">file =</span> <span class="st">"model_obj.rds"</span>)</span>
-<span id="cb245-870"><a href="#cb245-870" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb245-871"><a href="#cb245-871" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">========================================</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb245-872"><a href="#cb245-872" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Module 2 (advanced) pipeline finished successfully!</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb245-873"><a href="#cb245-873" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"All figures/tables saved under:"</span>, OUTPUT_DIR, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb245-874"><a href="#cb245-874" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"========================================</span><span class="sc">\n</span><span class="st">"</span>)</span>
-<span id="cb245-875"><a href="#cb245-875" aria-hidden="true" tabindex="-1"></a><span class="in">````</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<span id="cb245-858"><a href="#cb245-858" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb245-859"><a href="#cb245-859" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb245-860"><a href="#cb245-860" aria-hidden="true" tabindex="-1"></a><span class="in">````</span></span>
+<span id="cb245-861"><a href="#cb245-861" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb245-862"><a href="#cb245-862" aria-hidden="true" tabindex="-1"></a><span class="fu">### 14 Save the Final Model Object</span></span>
+<span id="cb245-863"><a href="#cb245-863" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb245-864"><a href="#cb245-864" aria-hidden="true" tabindex="-1"></a>This section trains and compares candidate models. Select models using discrimination, calibration, stability, and clinical utility together.</span>
+<span id="cb245-865"><a href="#cb245-865" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb245-866"><a href="#cb245-866" aria-hidden="true" tabindex="-1"></a><span class="in">````{r}</span></span>
+<span id="cb245-867"><a href="#cb245-867" aria-hidden="true" tabindex="-1"></a><span class="co">#| label: module2-advanced-26</span></span>
+<span id="cb245-868"><a href="#cb245-868" aria-hidden="true" tabindex="-1"></a><span class="co">#| echo: true</span></span>
+<span id="cb245-869"><a href="#cb245-869" aria-hidden="true" tabindex="-1"></a><span class="co">#| message: false</span></span>
+<span id="cb245-870"><a href="#cb245-870" aria-hidden="true" tabindex="-1"></a><span class="co">#| warning: false</span></span>
+<span id="cb245-871"><a href="#cb245-871" aria-hidden="true" tabindex="-1"></a><span class="co">#| fig-show: hold</span></span>
+<span id="cb245-872"><a href="#cb245-872" aria-hidden="true" tabindex="-1"></a><span class="co">#| out-width: '100%'</span></span>
+<span id="cb245-873"><a href="#cb245-873" aria-hidden="true" tabindex="-1"></a><span class="co"># 14. Save the Final Model Object</span></span>
+<span id="cb245-874"><a href="#cb245-874" aria-hidden="true" tabindex="-1"></a><span class="co"># =============================================================================</span></span>
+<span id="cb245-875"><a href="#cb245-875" aria-hidden="true" tabindex="-1"></a><span class="fu">saveRDS</span>(model_obj, <span class="at">file =</span> <span class="st">"model_obj.rds"</span>)</span>
+<span id="cb245-876"><a href="#cb245-876" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb245-877"><a href="#cb245-877" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"</span><span class="sc">\n</span><span class="st">========================================</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb245-878"><a href="#cb245-878" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Module 2 (advanced) pipeline finished successfully!</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb245-879"><a href="#cb245-879" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"All figures/tables saved under:"</span>, OUTPUT_DIR, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb245-880"><a href="#cb245-880" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"========================================</span><span class="sc">\n</span><span class="st">"</span>)</span>
+<span id="cb245-881"><a href="#cb245-881" aria-hidden="true" tabindex="-1"></a><span class="in">````</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

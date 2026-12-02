@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-4c5e755a3bfe43f3706dcc37cc2065fe.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-554944da459c622dc457c1ed647c448c.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -240,12 +240,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="./module4-advanced.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Module 4: Survival and Prognostic Modeling — Advanced</span></span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
-  <a href="./module4-pro.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Module 4: PrognosiX Extended Workflow</span></span></a>
   </div>
 </li>
       </ul>
@@ -599,14 +593,20 @@ Plot data saved to: ./roc_curve_data.csv
 <span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>model_obj <span class="ot">&lt;-</span> <span class="fu">SelectBestModel</span>(model_obj, <span class="at">metric =</span> <span class="st">"auc"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Best model ( auc ):  gbm </code></pre>
+<pre><code>Best model by training-set CV  auc  ( auc ):  rf 
+
+---- Training-set CV comparison (auc) ----
+  Model   CV_Mean      CV_SD     CV_F1
+     rf 0.9636601 0.03469027 0.9380387
+    gbm 0.9610901 0.03389931 0.9374945
+ glmnet 0.9397491 0.03559234 0.9015375</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Best model:"</span>, model_obj<span class="sc">@</span>best.model.result<span class="sc">$</span>model_type, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Best model: gbm </code></pre>
+<pre><code>Best model: rf </code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
@@ -644,17 +644,17 @@ Final predicted levels: [Healthy Control, Case]
 ----------------------------------------
 Performance Metrics (test set)
 ----------------------------------------
-TP = 100 | TN = 61 | FP = 10 | FN = 8
+TP = 101 | TN = 59 | FP = 12 | FN = 7
 Total N = 179
-Accuracy     = 0.899 (89.9%)
-Sensitivity  = 0.926 (92.6%)   [Recall / TPR]
-Specificity  = 0.859 (85.9%)   [TNR]
-PPV (Precision) = 0.909 (90.9%)
-NPV             = 0.884 (88.4%)
+Accuracy     = 0.894 (89.4%)
+Sensitivity  = 0.935 (93.5%)   [Recall / TPR]
+Specificity  = 0.831 (83.1%)   [TNR]
+PPV (Precision) = 0.894 (89.4%)
+NPV             = 0.894 (89.4%)
 Prevalence (test) = 0.603 (60.3%)</code></pre>
 </div>
 <div class="cell-output cell-output-stdout">
-<pre><code>[OK] Plot saved to: /home/runner/work/icare/icare/Figures/Model/confusion_gbm_thr050.pdf</code></pre>
+<pre><code>[OK] Plot saved to: /home/runner/work/icare/icare/Figures/Model/confusion_rf_thr050.pdf</code></pre>
 </div>
 <details class="code-fold">
 <summary>Code</summary>
