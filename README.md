@@ -21,9 +21,8 @@ survival modeling — each with an interactive Shiny deployment layer.
 ## Contents
 
 - [Overview](#overview)
-- [Gallery](#gallery)
+- [See icare in action](#see-icare-in-action)
 - [Installation](#installation)
-- [Quick start](#quick-start)
 - [The four modules](#the-four-modules)
 - [Function reference](#function-reference)
 - [Getting help](#getting-help)
@@ -56,11 +55,21 @@ values, scaling parameters, selected features, trained models) inside the
 object itself, so the *exact same* transformation can be replayed on new
 patients at prediction time.
 
-## Gallery
+## See icare in action
 
-One representative output per module; click a figure to open the full
-walkthrough that produced it. All example chapters use the dataset shipped
-with the package at `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`.
+Start here: one representative output per module. Click a figure to open the
+fully worked chapter behind it — code, console output and figures appear
+together, chunk by chunk, in the online book.
+
+To run a chapter locally, `source(system.file("vignettes", "<file>", package = "icare"))`
+with the QUICKSTART scripts in order:
+`01_module1_data_cleaning_QUICKSTART.R`, `02_module2_modeling_QUICKSTART.R`,
+`03_module3_subtyping_QUICKSTART.R`, `04_module4_survival_QUICKSTART.R`.
+They all use the dataset shipped with the package at
+`icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`; after installation,
+locate it with
+`system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx", package = "icare")`
+(an empty string means the installed version does not include the file).
 
 <table>
 <tr>
@@ -109,14 +118,6 @@ subgroup forests.
 </tr>
 </table>
 
-Every chapter above (and their **ADVANCED** counterparts) is runnable
-end-to-end in the [online book](https://yulab-smu.top/icare/) — code, console
-output, and figures are shown together, chunk by chunk. The advanced chapters
-are where icare earns its keep for a manuscript: multi-method feature
-selection with stability diagnostics, SHAP / DALEX explanations, three-way
-clustering validation, and full survival robustness / DCA / nomogram
-workflows.
-
 ## Installation
 
 ```r
@@ -131,51 +132,6 @@ plain `remotes::install_github()` will pull in the required CRAN
 dependencies; Bioconductor packages (e.g. `ComplexHeatmap`) may need to be
 installed separately first with `BiocManager::install()`.
 
-## Quick start
-
-A single pass through the core chain — clean a raw table, then hand the
-resulting `Stat` object to the modeling and subtyping tracks:
-
-```r
-library(icare)
-
-# Module 1 — raw table -> cleaned Stat object
-stat <- CreateStatObject(raw.data = mat, info.data = inf,
-                         group_col = "group", na.action = "allow")
-stat <- stat_diagnose_variable_type(stat)
-stat <- stat_convert_variables(stat)
-stat <- stat_miss_processed(stat, impute_method = "median_mode")
-stat <- stat_onehot_encode(stat)
-stat <- stat_normalize_process(stat, method = "auto")
-stat <- stat_var_feature(stat, p_threshold = 0.05)
-PlotPCA(stat, color_by = "group", ellipse = TRUE)
-stat <- stat_gaze_analysis(stat, save_word = TRUE)   # baseline "Table 1"
-
-# Modules 2 & 3 — hand off to each track
-model <- ConvertObject(stat, to = "Train_Model")
-sub   <- ConvertObject(stat, to = "Subtyping")
-
-# Module 4 — survival starts from its own time/status data.frame
-prog_stat <- CreateStatObject(raw.data = df, group_col = NULL, na.action = "allow")
-prog <- Stat_to_PrognosiX(prog_stat, time_col = "time", status_col = "status",
-                          min_events = 10)
-```
-
-For package versions that include the tutorial dataset, its source location
-is `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`; after
-installation, locate it with
-`system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx", package = "icare")`
-(an empty string means the installed version does not include the file).
-
-The full runnable scripts are the QUICKSTART vignettes, in order:
-`01_module1_data_cleaning_QUICKSTART.R`, `02_module2_modeling_QUICKSTART.R`,
-`03_module3_subtyping_QUICKSTART.R`, `04_module4_survival_QUICKSTART.R` — via
-`source(system.file("vignettes", "<file>", package = "icare"))`. Each points
-to its ADVANCED counterpart for the full option set (multi-method feature
-selection, ensembling, tuning, SHAP/DALEX explanations, clinical thresholds
-& NRI/IDI, cluster cross-validation, survival benchmarking, decision-curve
-analysis, and the Shiny deployment apps).
-
 ## The four modules
 
 | # | Module                   | S4 object     | What it does                                                                                                                                                                                               |
@@ -185,20 +141,18 @@ analysis, and the Shiny deployment apps).
 | 3 | **Subtyping**            | `Subtyping`   | Unsupervised clustering (K-means, NMF, latent profile analysis), cluster validation & cross-method agreement, marker-feature discovery, t-SNE/UMAP visualization                                           |
 | 4 | **Survival / Prognosis** | `PrognosiX`   | Cox / random-survival-forest / other `mlr3proba` learners, univariate + LASSO feature selection, risk stratification & KM curves, nomograms, decision-curve analysis                                       |
 
-Each module ships with a **QUICKSTART** vignette (minimal, sensible
-defaults) and an **ADVANCED** vignette (every option, publication-style
-figures) under `vignettes/` — start there for runnable, end-to-end examples
-on real data. Every advanced script is designed to be run start-to-finish on
-your own cohort — swap in your data at the top of the `CONFIG` section and
-the rest of the pipeline (feature selection → modeling/clustering/survival →
-explainability → export) follows automatically.
+Under `vignettes/`, each module has a **QUICKSTART** version (minimal,
+sensible defaults) and an **ADVANCED** version (every option,
+publication-style figures). Every advanced script is designed to be run
+start-to-finish on your own cohort — swap in your data at the top of the
+`CONFIG` section and the rest of the pipeline (feature selection →
+modeling/clustering/survival → explainability → export) follows automatically.
 
 ## Function reference
 
 The tables below are a fast reference for the functions you'll use most
 often in each module, grouped the way you'd actually call them in a script.
-See [Quick start](#quick-start) for a compact end-to-end example, and the
-vignettes for fully worked ones.
+For fully worked end-to-end examples, see the [worked chapters](#see-icare-in-action).
 
 > [!NOTE]
 > Several of the commands below only report an unbiased estimate of
