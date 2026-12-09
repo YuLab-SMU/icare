@@ -8,233 +8,114 @@ handling, feature selection, machine-learning benchmarking, unsupervised
 subtyping (K-means, NMF, latent profile analysis), and prognostic /  
 survival modeling — each with an interactive Shiny deployment layer.
 
-![License: GPL-3](https://img.shields.io/badge/License-GPL--3-blue.svg)
+<!-- badges: start -->
 
+[![License: GPL-3](https://img.shields.io/badge/License-GPL--3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 ![R](https://img.shields.io/badge/R-%3E%3D3.5.0-276DC3?logo=r)
-
 ![Status](https://img.shields.io/badge/status-active--development-yellow)
+[![Docs](https://img.shields.io/badge/docs-tutorial%20site-orange)](https://yulab-smu.top/icare/)
+[![Source](https://img.shields.io/badge/source-GitHub-181717?logo=github)](https://github.com/YuLab-SMU/icare)
 
-![Docs](https://img.shields.io/badge/docs-tutorial%20site-orange)
-
-![Source](https://img.shields.io/badge/source-GitHub-181717?logo=github)
-
-**Maintainer:** Huaichao Luo (<luohc@uestc.edu.cn>) —  
-[Google Scholar](https://scholar.google.com/citations?user=XNKOGaIAAAAJ) |  
-[ResearchGate](https://www.researchgate.net/profile/Huaichao-Luo) |  
-[Lab Twitter/X](https://x.com/Luo_lab)
-
-**Contributor:** Guangchuang Yu — [Lab website (yulab-smu.top)](https://yulab-smu.top)
-
-📖 **Full tutorial & documentation:** **[yulab-smu.top/icare](https://yulab-smu.top/icare/)**
-
----
+<!-- badges: end -->
 
 ## Contents
 
 - [Overview](#overview)
-- [See icare in action](#see-icare-in-action)
+- [Gallery](#gallery)
 - [Installation](#installation)
-- [The four modules](#the-four-modules)
-- [Essential Commands](#essential-commands)
-- [Module 1 — Data cleaning (`Stat`)](#module-1--data-cleaning-stat)
-- [Module 2 — Modeling (`Train_Model`)](#module-2--modeling-train_model)
-- [Module 3 — Subtyping (`Subtyping`)](#module-3--subtyping-subtyping)
-- [Module 4 — Survival / Prognosis (`PrognosiX`)](#module-4--survival--prognosis-prognosix)
 - [Quick start](#quick-start)
+- [The four modules](#the-four-modules)
+- [Function reference](#function-reference)
 - [Getting help](#getting-help)
 - [Citation](#citation)
 - [License](#license)
-
----
 
 ## Overview
 
 icare organizes an analysis as a pipeline of **S4 objects**, one per stage,  
 each produced by converting the previous one with `ConvertObject()`:
 
-```javascript
-raw data.frame
-      │  CreateStatObject()
-      ▼
-  Stat object  ──────────────► baseline table, group comparisons, DEG
-      │  ConvertObject(to = "Train_Model")   ConvertObject(to = "Subtyping")   Stat_to_PrognosiX()
-      ▼                                    ▼                                ▼
-Train_Model object                 Subtyping object                PrognosiX object
-(classification /                  (K-means / NMF / LPA)            (Cox / RSF / mlr3proba
- regression, caret)                                                  survival learners)
-      │                                    │                                │
-      ▼                                    ▼                                ▼
- ModelDeployment()                 New_Sub_Manager()               New_Prog_Manager()
-      │                                    │                                │
-      ▼                                    ▼                                ▼
-deploy_clinlab_app()             launch_sub_deploy_app()          launch_prog_deploy_app()
+```mermaid
+flowchart TD
+    A[raw data.frame] -->|CreateStatObject| B[Stat object]
+    B -.->|baseline table, group comparisons, DEG| BR[reports]
+    B -->|ConvertObject to Train_Model| C[Train_Model object]
+    B -->|ConvertObject to Subtyping| D[Subtyping object]
+    B -->|Stat_to_PrognosiX| E[PrognosiX object]
+    C --> C1[ModelDeployment] --> C2[deploy_clinlab_app]
+    D --> D1[New_Sub_Manager] --> D2[launch_sub_deploy_app]
+    E --> E1[New_Prog_Manager] --> E2[launch_prog_deploy_app]
 ```
+
+The three downstream tracks cover classification / regression (`caret`),  
+unsupervised clustering (K-means / NMF / LPA), and survival learners  
+(Cox / RSF / `mlr3proba`), respectively.
 
 Every stage keeps a record of what was done to the data (imputation  
 values, scaling parameters, selected features, trained models) inside the  
 object itself, so the *exact same* transformation can be replayed on new  
 patients at prediction time.
 
----
+## Gallery
 
-## See icare in action
+One representative output per module; click a figure to open the full  
+walkthrough that produced it. All example chapters use the dataset shipped  
+with the package at `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`.
 
-Real output from the QUICKSTART vignettes on real clinical/omics data — click any figure to open the full walkthrough that produced it. The example dataset used throughout Modules 1, 2，3, and 4 ships with the package at `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`.
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
 
-<table>  
-<tr>  
-<td width="50%" valign="top">
+<a href="https://yulab-smu.top/icare/module1-advanced.html"><img src="https://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-14-1.png" alt="PCA with confidence ellipses" width="100%"></a>
 
-**Module 1 · Data cleaning & exploration**
+<b>Module 1 · Data cleaning</b> — annotated PCA with confidence ellipses;  
+the same script also produces group comparisons, DEG triage and a  
+manuscript-ready Table 1.  
+<a href="https://yulab-smu.top/icare/module1-advanced.html">Advanced chapter →</a>
 
-![Grouped distribution plot](http://yulab-smu.top/icare/module1-quickstart_files/figure-html/module1-quickstart-05-1.png)
+</td>
+<td width="50%" valign="top" align="center">
 
-![PCA plot](http://yulab-smu.top/icare/module1-quickstart_files/figure-html/module1-quickstart-05-2.png)
+<a href="https://yulab-smu.top/icare/module2-quickstart.html"><img src="https://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-06-1.png" alt="Multi-model ROC curves" width="100%"></a>
 
-Group-wise distributions and PCA ordination, straight out of `PlotGroupedDistribution()` / `PlotPCA()`. → [Quick-start chapter](https://yulab-smu.top/icare/module1-quickstart.html)
+<b>Module 2 · Modeling</b> — <code>glmnet</code> / <code>rf</code> /  
+<code>gbm</code> benchmarked head-to-head, then the winner's ROC via  
+<code>PlotMultiROC()</code>. Advanced chapters add SHAP / DALEX  
+explanations and NRI / IDI.  
+<a href="https://yulab-smu.top/icare/module2-quickstart.html">Quick-start chapter →</a>
 
-</td>  
-<td width="50%" valign="top">
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
 
-**Module 2 · Classification modeling**
+<a href="https://yulab-smu.top/icare/module3-quickstart.html"><img src="https://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-04-1.png" alt="t-SNE embedding colored by subtype" width="100%"></a>
 
-![Cross-validation performance](http://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-05-1.png)
+<b>Module 3 · Subtyping</b> — t-SNE embedding colored by NMF subtype;  
+advanced chapters cross-validate K-means / LPA / NMF by Adjusted Rand Index.  
+<a href="https://yulab-smu.top/icare/module3-quickstart.html">Quick-start chapter →</a>
 
-![Multi-model ROC curves](http://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-06-1.png)
+</td>
+<td width="50%" valign="top" align="center">
 
-`glmnet` / `rf` / `gbm` benchmarked head-to-head, then the winner's ROC via `PlotMultiROC()`. → [Quick-start chapter](https://yulab-smu.top/icare/module2-quickstart.html)
+<a href="https://yulab-smu.top/icare/module4-advanced.html"><img src="https://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-1.png" alt="Kaplan-Meier risk stratification" width="100%"></a>
 
-</td>  
-</tr>  
-<tr>  
-<td width="50%" valign="top">
+<b>Module 4 · Survival</b> — Kaplan–Meier risk stratification from a Cox /  
+RSF risk score; advanced chapters add calibration, nomograms, DCA and  
+subgroup forests.  
+<a href="https://yulab-smu.top/icare/module4-advanced.html">Advanced chapter →</a>
 
-**Module 3 · Unsupervised subtyping**
-
-![NMF consensus / rank selection](http://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-03-1.png)
-
-![t-SNE subtype visualization](http://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-04-1.png)
-
-NMF rank estimation and the resulting t-SNE embedding, colored by subtype. → [Quick-start chapter](https://yulab-smu.top/icare/module3-quickstart.html)
-
-</td>  
-<td width="50%" valign="top">
-
-**Module 4 · Survival & prognosis**
-
-![Kaplan-Meier risk stratification, training set](http://yulab-smu.top/icare/module4-quickstart_files/figure-html/module4-quickstart-08-1.png)
-
-![Kaplan-Meier risk stratification, validation set](http://yulab-smu.top/icare/module4-quickstart_files/figure-html/module4-quickstart-08-3.png)
-
-Median-split Kaplan–Meier curves from `surv_plot_risk_km()`, training vs. held-out validation. → [Quick-start chapter](https://yulab-smu.top/icare/module4-quickstart.html)
-
-</td>  
-</tr>  
+</td>
+</tr>
 </table>
 
-👉 Every chapter above (and their **ADVANCED** counterparts) is runnable end-to-end in the [online book](https://yulab-smu.top/icare/) — code, console output, and figures are shown together, chunk by chunk.
-
----
-
-
-## Go further: the ADVANCED gallery
-
-The QUICKSTART chapters get you a result in minutes — the **ADVANCED** chapters are where icare earns its keep for a manuscript: multi-method feature selection with consensus/stability diagnostics, algorithm benchmarking with SHAP/DALEX explanations, three-way clustering validation, and full survival-model robustness/DCA/nomogram workflows. A taste of what each one produces:
-
-<table>  
-<tr>  
-<td width="50%" valign="top">
-
-**Module 1 · Advanced — publication figures**
-
-![PCA with confidence ellipses, publication style](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-14-1.png)
-
-![AUC vs. p-value feature triage](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-1.png)
-
-![Top-DEG feature heatmap with clinical annotation](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-2.png)
-
-![Per-feature ROC curves for the top DEGs](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-3.png)
-
-![Radar chart of group-mean feature shifts](http://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-17-4.png)
-
-Annotated PCA, AUC/p-value feature triage, annotated heatmaps, per-feature ROCs, radar charts, and a manuscript-ready "Table 1" — all in one script. → [Advanced chapter](https://yulab-smu.top/icare/module1-advanced.html)
-
-</td>  
-<td width="50%" valign="top">
-
-**Module 2 · Advanced — benchmarking & explainability**
-
-![RFE feature-selection profile plot](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-15-1.png)
-
-![Logistic diagnostic benchmark](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-16-1.png)
-
-![Cross-validated training comparison across algorithms](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-18-1.png)
-
-![Top model AUC comparison across algorithms](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-19-1.png)
-
-![DALEX model-performance profile](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-23-1.png)
-
-![Global SHAP beeswarm explanation](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-23-3.png)
-
-![Two-model ROC comparison with 95% CI](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-47.png)
-
-![Integrated Discrimination Improvement (IDI) curve](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-48.png)
-
-![NRI reclassification heatmap between risk categories](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-49.png)
-
-![NRI reclassification counts (up / down)](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-50.png)
-
-![NRI as a function of the risk threshold](http://yulab-smu.top/icare/module2-advanced_files/figure-html/module2-advanced-24-52.png)
-
-RFE/GA/SA consensus feature selection, a 9-algorithm benchmark, ensembling, Bayesian tuning, SHAP/DALEX explanations, decision thresholds, and NRI/IDI reclassification analysis. → [Advanced chapter](https://yulab-smu.top/icare/module2-advanced.html)
-
-</td>  
-</tr>  
-<tr>  
-<td width="50%" valign="top">
-
-**Module 3 · Advanced — three-way clustering validation**
-
-![K-means and LPA clustering diagnostics](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-13-1.png)
-
-![NMF rank estimation](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-14-1.png)
-
-![t-SNE embedding colored by LPA subtype](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-19-1.png)
-
-![t-SNE embedding colored by clinical outcome](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-19-2.png)
-
-![Cross-method agreement (Adjusted Rand Index)](http://yulab-smu.top/icare/module3-advanced_files/figure-html/module3-advanced-21-1.png)
-
-K-means, LPA, and NMF cross-validated against each other (Adjusted Rand Index), with marker heatmaps, silhouettes, and an alluvial agreement diagram. → [Advanced chapter](https://yulab-smu.top/icare/module3-advanced.html)
-
-</td>  
-<td width="50%" valign="top">
-
-**Module 4 · Advanced — robust survival modeling**
-
-![Survival-learner algorithm benchmark](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-13-1.png)
-
-![Kaplan-Meier median-split risk stratification](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-1.png)
-
-![Kaplan-Meier tertile risk stratification](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-2.png)
-
-![Validation-set KM with the training-derived cutoff](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-6.png)
-
-![Subgroup forest plot](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-7.png)
-
-![Feature-selection stability across resamples](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-15-1.png)
-
-![Feature-ablation robustness check](http://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-15-2.png)
-
-Strict train/validation split, algorithm benchmarking, subgroup forests, time-dependent AUC, calibration, nomograms, stability/ablation checks, DCA, and survival SHAP. → [Advanced chapter](https://yulab-smu.top/icare/module4-advanced.html)
-
-</td>  
-</tr>  
-</table>
-
-Every advanced script is designed to be run start-to-finish on your own cohort — swap in your data at the top of the `CONFIG` section and the rest of the pipeline (feature selection → modeling/clustering/survival → explainability → export) follows automatically.
-
----
+Every chapter above (and their **ADVANCED** counterparts) is runnable  
+end-to-end in the [online book](https://yulab-smu.top/icare/) — code, console  
+output, and figures are shown together, chunk by chunk. The advanced chapters  
+are where icare earns its keep for a manuscript: multi-method feature  
+selection with stability diagnostics, SHAP / DALEX explanations, three-way  
+clustering validation, and full survival robustness / DCA / nomogram  
+workflows.
 
 ## Installation
 
@@ -250,6 +131,51 @@ plain `remotes::install_github()` will pull in the required CRAN
 dependencies; Bioconductor packages (e.g. `ComplexHeatmap`) may need to be  
 installed separately first with `BiocManager::install()`.
 
+## Quick start
+
+A single pass through the core chain — clean a raw table, then hand the  
+resulting `Stat` object to the modeling and subtyping tracks:
+
+```r
+library(icare)
+
+# Module 1 — raw table -> cleaned Stat object
+stat <- CreateStatObject(raw.data = mat, info.data = inf,
+                         group_col = "group", na.action = "allow")
+stat <- stat_diagnose_variable_type(stat)
+stat <- stat_convert_variables(stat)
+stat <- stat_miss_processed(stat, impute_method = "median_mode")
+stat <- stat_onehot_encode(stat)
+stat <- stat_normalize_process(stat, method = "auto")
+stat <- stat_var_feature(stat, p_threshold = 0.05)
+PlotPCA(stat, color_by = "group", ellipse = TRUE)
+stat <- stat_gaze_analysis(stat, save_word = TRUE)   # baseline "Table 1"
+
+# Modules 2 & 3 — hand off to each track
+model <- ConvertObject(stat, to = "Train_Model")
+sub   <- ConvertObject(stat, to = "Subtyping")
+
+# Module 4 — survival starts from its own time/status data.frame
+prog_stat <- CreateStatObject(raw.data = df, group_col = NULL, na.action = "allow")
+prog <- Stat_to_PrognosiX(prog_stat, time_col = "time", status_col = "status",
+                          min_events = 10)
+```
+
+For package versions that include the tutorial dataset, its source location  
+is `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`; after  
+installation, locate it with  
+`system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx", package = "icare")`  
+(an empty string means the installed version does not include the file).
+
+The full runnable scripts are the QUICKSTART vignettes, in order:  
+`01_module1_data_cleaning_QUICKSTART.R`, `02_module2_modeling_QUICKSTART.R`,  
+`03_module3_subtyping_QUICKSTART.R`, `04_module4_survival_QUICKSTART.R` — via  
+`source(system.file("vignettes", "<file>", package = "icare"))`. Each points  
+to its ADVANCED counterpart for the full option set (multi-method feature  
+selection, ensembling, tuning, SHAP/DALEX explanations, clinical thresholds  
+& NRI/IDI, cluster cross-validation, survival benchmarking, decision-curve  
+analysis, and the Shiny deployment apps).
+
 ## The four modules
 
 | # | Module                   | S4 object     | What it does                                                                                                                                                                                               |
@@ -261,26 +187,35 @@ installed separately first with `BiocManager::install()`.
 
 Each module ships with a **QUICKSTART** vignette (minimal, sensible  
 defaults) and an **ADVANCED** vignette (every option, publication-style  
-figures) under `vignettes/` — start there for runnable, end-to-end  
-examples on real data. The same chapters are also published as a  
-browsable book at **[yulab-smu.top/icare](https://yulab-smu.top/icare/)**.
+figures) under `vignettes/` — start there for runnable, end-to-end examples  
+on real data. Every advanced script is designed to be run start-to-finish on  
+your own cohort — swap in your data at the top of the `CONFIG` section and  
+the rest of the pipeline (feature selection → modeling/clustering/survival →  
+explainability → export) follows automatically.
 
----
-
-## Essential Commands
+## Function reference
 
 The tables below are a fast reference for the functions you'll use most  
-often in each module, grouped the way you'd actually call them in a  
-script. They mirror the shape of a normal icare analysis — see the  
-[Quick start](#quick-start) section for a compact end-to-end example, and  
-the vignettes for fully worked ones.
+often in each module, grouped the way you'd actually call them in a script.  
+See [Quick start](#quick-start) for a compact end-to-end example, and the  
+vignettes for fully worked ones.
 
-### Module 1 — Data cleaning (`Stat`)
+> [!NOTE]
+> Several of the commands below only report an unbiased estimate of  
+> performance when you actually pass a held-out split (`val_task`,  
+> `split.data$testing`, …) rather than re-using the data a model was  
+> trained/tuned on — e.g. `surv_plot_risk_km()` and  
+> `surv_generate_nomogram()` will happily run on the training task, but the  
+> resulting p-values/HRs should then be treated as descriptive, not  
+> confirmatory. See each function's documentation for details.
+
+<details>
+<summary>Module 1 — Data cleaning (<code>Stat</code>)</summary>
 
 ```r
 # Build the container ---------------------------------------------------
 stat_obj <- CreateStatObject(raw.data = mat, info.data = inf,
-                              group_col = "group", na.action = "allow")
+                             group_col = "group", na.action = "allow")
 
 # Clean it, one step per line -------------------------------------------
 stat_obj <- stat_diagnose_variable_type(stat_obj)      # detect numeric vs. categorical
@@ -315,7 +250,10 @@ saveRDS(stat_obj, "stat_obj.rds")
 | `stat_gaze_analysis()`                                             | Publication-style baseline characteristics table                    |
 | `PlotGroupedDistribution()`, `PlotPCA()`                           | Quick group-comparison and ordination plots                         |
 
-### Module 2 — Modeling (`Train_Model`)
+</details>
+
+<details>
+<summary>Module 2 — Modeling (<code>Train_Model</code>)</summary>
 
 ```r
 # Convert & select features -----------------------------------------------
@@ -326,10 +264,10 @@ model_obj <- ApplyFeatureSelection(model_obj, builtin$importance_table$Feature)
 # Split + scale (fit on train, apply to test — no leakage) ----------------
 idx <- caret::createDataPartition(model_obj@clean.df[[model_obj@group_col]], p = 0.7, list = FALSE)
 model_obj@split.data <- list(training = model_obj@clean.df[idx, ],
-                              testing  = model_obj@clean.df[-idx, ])
+                             testing  = model_obj@clean.df[-idx, ])
 preProc <- caret::preProcess(model_obj@split.data$training, method = c("center", "scale"))
 model_obj@split.scale.data <- list(training = predict(preProc, model_obj@split.data$training),
-                                    testing  = predict(preProc, model_obj@split.data$testing))
+                                     testing  = predict(preProc, model_obj@split.data$testing))
 model_obj@filtered.set <- model_obj@split.scale.data
 
 # Train, compare, ensemble, tune -------------------------------------------
@@ -345,7 +283,7 @@ thresh <- CalculateThresholds(model_obj, target_ppv = 0.9)
 
 # Deploy ---------------------------------------------------------------------
 deploy_manager <- ModelDeployment(model_obj, preproc = preProc,
-                                   class_labels = c("Negative", "Positive"))
+                                  class_labels = c("Negative", "Positive"))
 deploy_clinlab_app(deploy_manager)
 ```
 
@@ -366,7 +304,10 @@ deploy_clinlab_app(deploy_manager)
 | `PlotMultiROC()`, `PlotConfusionMatrix()`, `PlotCalibration()`, `PlotFeatureImportance()`               | Standard performance visualizations                                                 |
 | `ModelDeployment()` + `deploy_clinlab_app()`                                                            | Wrap trained model(s) + preprocessing into a predict function and Shiny app         |
 
-### Module 3 — Subtyping (`Subtyping`)
+</details>
+
+<details>
+<summary>Module 3 — Subtyping (<code>Subtyping</code>)</summary>
 
 ```r
 # Convert & normalize (min-max keeps values non-negative, required by NMF) --
@@ -412,7 +353,10 @@ launch_sub_deploy_app(sub_manager)
 | `PlotSilhouette()` / `PlotMultiAlluvial()`                                                           | Separation diagnostics and multi-method/outcome alluvial plots          |
 | `New_Sub_Manager()` + `launch_sub_deploy_app()`                                                      | Deploy the trained subtyping model as a Shiny app                       |
 
-### Module 4 — Survival / Prognosis (`PrognosiX`)
+</details>
+
+<details>
+<summary>Module 4 — Survival / Prognosis (<code>PrognosiX</code>)</summary>
 
 ```r
 # Convert (moves time/status into info.data, keeps numeric features) --------
@@ -460,46 +404,7 @@ launch_prog_deploy_app(prog_manager)
 | `run_prognosis_pipeline()`                              | End-to-end orchestration of the steps above in one call                                              |
 | `New_Prog_Manager()` + `launch_prog_deploy_app()`       | Deploy the trained survival model as a Shiny app                                                     |
 
-> **Methodological note.** Several of the "essential commands" above only  
-> report an unbiased estimate of performance when you actually pass a  
-> held-out split (`val_task`, `split.data$testing`, …) rather than  
-> re-using the data a model was trained/tuned on — e.g. `surv_plot_risk_km()`  
-> and `surv_generate_nomogram()` will happily run on the training task, but  
-> the resulting p-values/HRs should then be treated as descriptive, not  
-> confirmatory. See each function's documentation for details.
-
----
-
-## Quick start
-
-For package versions that include the tutorial dataset, its source location is `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`; after installation, locate it with `system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx", package = "icare")` (an empty string means the installed version does not include the file).
-
-The fastest way to see the whole pipeline end-to-end is the QUICKSTART  
-vignette for each module, in order:
-
-```r
-library(icare)
-
-# Module 1: raw data -> cleaned Stat object -> stat_obj.rds
-source(system.file("vignettes", "01_module1_data_cleaning_QUICKSTART.R", package = "icare"))
-
-# Module 2: stat_obj.rds -> trained/evaluated Train_Model -> model_obj.rds
-source(system.file("vignettes", "02_module2_modeling_QUICKSTART.R", package = "icare"))
-
-# Module 3: stat_obj.rds -> NMF subtypes -> subtyping_obj.rds
-source(system.file("vignettes", "03_module3_subtyping_QUICKSTART.R", package = "icare"))
-
-# Module 4: your own time/status data.frame -> survival model + KM/risk groups
-source(system.file("vignettes", "04_module4_survival_QUICKSTART.R", package = "icare"))
-```
-
-Each QUICKSTART script points to its ADVANCED counterpart for the full  
-option set (multi-method feature selection, ensembling, tuning,  
-SHAP/DALEX explanations, clinical thresholds & NRI/IDI, cluster  
-cross-validation, survival benchmarking, decision-curve analysis, and  
-the Shiny deployment apps). Prefer to read rather than run? The same  
-scripts are rendered with output and figures at  
-**[yulab-smu.top/icare](https://yulab-smu.top/icare/)**.
+</details>
 
 ## Getting help
 
@@ -508,10 +413,15 @@ scripts are rendered with output and figures at
   inspect any icare S4 object's current state.
 - Bug reports and feature requests: please open a  
   [GitHub issue](https://github.com/YuLab-SMU/icare/issues) with a minimal reproducible example.
+- Maintainer: Huaichao Luo (<luohc@uestc.edu.cn>) —  
+  [Google Scholar](https://scholar.google.com/citations?user=XNKOGaIAAAAJ) |  
+  [ResearchGate](https://www.researchgate.net/profile/Huaichao-Luo) |  
+  [Lab Twitter/X](https://x.com/Luo_lab)
+- Contributor: Guangchuang Yu — [Lab website (yulab-smu.top)](https://yulab-smu.top)
 
 ## Citation
 
-```javascript
+```text
 Huaichao Luo, Fei Long, Hongyan Lin, Xin Li, Ruohao Wu, Jixue Wang, Chunhui Yuan, Xingmei Zhang, Xiaohui Wang, Dongsheng Wang, Yang Luo, Weiyan Zhou, Fubing Wang, Jian Huang, Guangchuang Yu. icare: Intelligent ClinlAbomics Research Expedition. R package version 1.1.0
 ```
 
