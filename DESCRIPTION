@@ -1,7 +1,7 @@
 Package: icare
 Type: Package
 Title: Intelligent ClinlAbomics Research Expedition
-Version: 1.1.0
+Version: 1.1.1
 Author: Huaichao Luo, Fei Long, Hongyan Lin, Xin Li, Ruohao Wu, Jixue Wang, Chunhui Yuan, Xingmei Zhang, Xiaohui Wang, Dongsheng Wang, Yang Luo, Weiyan Zhou, Fubing Wang, Jian Huang, Guangchuang Yu
 Maintainer: Huaichao Luo <luohc@uestc.edu.cn>
 Description: A modular framework for clinical statistics, missing-data

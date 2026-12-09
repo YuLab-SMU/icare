@@ -25,7 +25,10 @@ save_plot_pdf <- function(p, filename, width = 7, height = 5) {
 }
 
 # 1. Load data and keep Case samples only
-raw_dis <- as.data.frame(read_excel("PMID37633276_DIA_plasmaproomic.xlsx", sheet = "Table S1B"))
+EXAMPLE_XLSX <- system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx",
+                            package = "icare")
+if (!nzchar(EXAMPLE_XLSX)) stop("icare example dataset is not installed")
+raw_dis <- as.data.frame(read_excel(EXAMPLE_XLSX, sheet = "Table S1B"))
 raw_dis <- raw_dis[!grepl("^KC", raw_dis$`Case ID`), ]
 
 feat_cols <- c(
@@ -74,16 +77,17 @@ feat_sel <- surv_feature_selection_multi(
   object = train_task,
   methods = c("uni_cox", "lasso", "enet"),
   p_threshold = 0.05,
-  combine = "freq",
-  freq_cutoff = 2,
+  combine = "union",
   verbose = FALSE
 )
 selected_feats <- feat_sel$selected
+if (!length(selected_feats))
+  stop("Feature selection returned no features; check the input columns.")
 train_task$select(selected_feats)
 val_task$select(selected_feats)
 
 # 4. Benchmark small-sample learners and fit the top model directly (no separate tuning)
-cand_ids <- c("surv.coxph", "surv.cv_glmnet", "surv.glmboost", "surv.aorsf", "surv.ranger")
+cand_ids <- c("surv.coxph", "surv.cv_glmnet", "surv.ranger")
 learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
 
 rsmp_cv <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)

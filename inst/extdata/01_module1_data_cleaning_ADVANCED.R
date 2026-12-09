@@ -22,7 +22,10 @@ set_output_root(OUTPUT_DIR)
 # =============================================================================
 # stringsAsFactors = FALSE keeps everything as character/numeric for now;
 library(readxl)
-raw_dis=as.data.frame(read_excel("data/PMID37633276_DIA_plasmaproomic.xlsx",sheet = 3))
+EXAMPLE_XLSX <- system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx",
+                            package = "icare")
+if (!nzchar(EXAMPLE_XLSX)) stop("icare example dataset is not installed")
+raw_dis=as.data.frame(read_excel(EXAMPLE_XLSX, sheet = 3))
 raw_dis=raw_dis[!grepl(x = raw_dis$`Case ID`,pattern = "^KC"),]
 dput(colnames(raw_dis))
 mat=raw_dis[,c( "White blood cell count", 

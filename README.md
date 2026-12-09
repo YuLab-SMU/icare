@@ -21,8 +21,8 @@ survival modeling — each with an interactive Shiny deployment layer.
 ## Contents
 
 - [Overview](#overview)
-- [See icare in action](#see-icare-in-action)
 - [Installation](#installation)
+- [See icare in action](#see-icare-in-action)
 - [The four modules](#the-four-modules)
 - [Function reference](#function-reference)
 - [Getting help](#getting-help)
@@ -55,69 +55,6 @@ values, scaling parameters, selected features, trained models) inside the
 object itself, so the *exact same* transformation can be replayed on new
 patients at prediction time.
 
-## See icare in action
-
-Start here: one representative output per module. Click a figure to open the
-fully worked chapter behind it — code, console output and figures appear
-together, chunk by chunk, in the online book.
-
-To run a chapter locally, `source(system.file("vignettes", "<file>", package = "icare"))`
-with the QUICKSTART scripts in order:
-`01_module1_data_cleaning_QUICKSTART.R`, `02_module2_modeling_QUICKSTART.R`,
-`03_module3_subtyping_QUICKSTART.R`, `04_module4_survival_QUICKSTART.R`.
-They all use the dataset shipped with the package at
-`icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`; after installation,
-locate it with
-`system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx", package = "icare")`
-(an empty string means the installed version does not include the file).
-
-<table>
-<tr>
-<td width="50%" valign="top" align="center">
-
-<a href="https://yulab-smu.top/icare/module1-advanced.html"><img src="https://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-14-1.png" alt="PCA with confidence ellipses" width="100%"></a>
-
-<b>Module 1 · Data cleaning</b> — annotated PCA with confidence ellipses;
-the same script also produces group comparisons, DEG triage and a
-manuscript-ready Table 1.
-<a href="https://yulab-smu.top/icare/module1-advanced.html">Advanced chapter →</a>
-
-</td>
-<td width="50%" valign="top" align="center">
-
-<a href="https://yulab-smu.top/icare/module2-quickstart.html"><img src="https://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-06-1.png" alt="Multi-model ROC curves" width="100%"></a>
-
-<b>Module 2 · Modeling</b> — <code>glmnet</code> / <code>rf</code> /
-<code>gbm</code> benchmarked head-to-head, then the winner's ROC via
-<code>PlotMultiROC()</code>. Advanced chapters add SHAP / DALEX
-explanations and NRI / IDI.
-<a href="https://yulab-smu.top/icare/module2-quickstart.html">Quick-start chapter →</a>
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top" align="center">
-
-<a href="https://yulab-smu.top/icare/module3-quickstart.html"><img src="https://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-04-1.png" alt="t-SNE embedding colored by subtype" width="100%"></a>
-
-<b>Module 3 · Subtyping</b> — t-SNE embedding colored by NMF subtype;
-advanced chapters cross-validate K-means / LPA / NMF by Adjusted Rand Index.
-<a href="https://yulab-smu.top/icare/module3-quickstart.html">Quick-start chapter →</a>
-
-</td>
-<td width="50%" valign="top" align="center">
-
-<a href="https://yulab-smu.top/icare/module4-advanced.html"><img src="https://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-1.png" alt="Kaplan-Meier risk stratification" width="100%"></a>
-
-<b>Module 4 · Survival</b> — Kaplan–Meier risk stratification from a Cox /
-RSF risk score; advanced chapters add calibration, nomograms, DCA and
-subgroup forests.
-<a href="https://yulab-smu.top/icare/module4-advanced.html">Advanced chapter →</a>
-
-</td>
-</tr>
-</table>
-
 ## Installation
 
 ```r
@@ -132,6 +69,67 @@ plain `remotes::install_github()` will pull in the required CRAN
 dependencies; Bioconductor packages (e.g. `ComplexHeatmap`) may need to be
 installed separately first with `BiocManager::install()`.
 
+## See icare in action
+
+Start here: one representative output per module. Click a figure to open the
+fully worked chapter behind it — code, console output and figures appear
+together, chunk by chunk, in the online book.
+
+The runnable scripts ship under `inst/extdata/`; after installation, reach
+them with `system.file("extdata", "<file>", package = "icare")`. Source them
+in order from a single working directory:
+`01_module1_data_cleaning_QUICKSTART.R`, `02_module2_modeling_QUICKSTART.R`,
+`03_module3_subtyping_QUICKSTART.R`, `04_module4_survival_QUICKSTART.R`.
+They locate the bundled workbook themselves, so no copying is needed; module 1
+writes `stat_obj.rds` into that directory for modules 2–3 to pick up. The
+workbook ships at `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`
+(an empty `system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx",
+package = "icare")` means the installed version does not include it). Each
+script has a **QUICKSTART** (minimal defaults) and an **ADVANCED** (every
+option, publication-style figures) variant; the latter is meant to be run
+start-to-finish on your own cohort — swap in your data at the top of its
+`CONFIG` section and the pipeline (feature selection → modeling/clustering/
+survival → explainability → export) follows automatically.
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
+
+<a href="https://yulab-smu.top/icare/module1-advanced.html"><img src="https://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-14-1.png" alt="PCA with confidence ellipses" width="100%"></a>
+
+<b>Module 1 · Data cleaning</b> — annotated PCA with confidence ellipses.
+<a href="https://yulab-smu.top/icare/module1-advanced.html">Advanced chapter →</a>
+
+</td>
+<td width="50%" valign="top" align="center">
+
+<a href="https://yulab-smu.top/icare/module2-quickstart.html"><img src="https://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-06-1.png" alt="Multi-model ROC curves" width="100%"></a>
+
+<b>Module 2 · Modeling</b> — ROC curves from a head-to-head model comparison.
+<a href="https://yulab-smu.top/icare/module2-quickstart.html">Quick-start chapter →</a>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+
+<a href="https://yulab-smu.top/icare/module3-quickstart.html"><img src="https://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-04-1.png" alt="t-SNE embedding colored by subtype" width="100%"></a>
+
+<b>Module 3 · Subtyping</b> — t-SNE embedding colored by NMF subtype.
+<a href="https://yulab-smu.top/icare/module3-quickstart.html">Quick-start chapter →</a>
+
+</td>
+<td width="50%" valign="top" align="center">
+
+<a href="https://yulab-smu.top/icare/module4-advanced.html"><img src="https://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-1.png" alt="Kaplan-Meier risk stratification" width="100%"></a>
+
+<b>Module 4 · Survival</b> — Kaplan–Meier risk stratification.
+<a href="https://yulab-smu.top/icare/module4-advanced.html">Advanced chapter →</a>
+
+</td>
+</tr>
+</table>
+
 ## The four modules
 
 | # | Module                   | S4 object     | What it does                                                                                                                                                                                               |
@@ -141,18 +139,10 @@ installed separately first with `BiocManager::install()`.
 | 3 | **Subtyping**            | `Subtyping`   | Unsupervised clustering (K-means, NMF, latent profile analysis), cluster validation & cross-method agreement, marker-feature discovery, t-SNE/UMAP visualization                                           |
 | 4 | **Survival / Prognosis** | `PrognosiX`   | Cox / random-survival-forest / other `mlr3proba` learners, univariate + LASSO feature selection, risk stratification & KM curves, nomograms, decision-curve analysis                                       |
 
-Under `vignettes/`, each module has a **QUICKSTART** version (minimal,
-sensible defaults) and an **ADVANCED** version (every option,
-publication-style figures). Every advanced script is designed to be run
-start-to-finish on your own cohort — swap in your data at the top of the
-`CONFIG` section and the rest of the pipeline (feature selection →
-modeling/clustering/survival → explainability → export) follows automatically.
-
 ## Function reference
 
-The tables below are a fast reference for the functions you'll use most
-often in each module, grouped the way you'd actually call them in a script.
-For fully worked end-to-end examples, see the [worked chapters](#see-icare-in-action).
+A fast lookup for the functions you'll use most often in each module,
+grouped the way you'd actually call them in a script.
 
 > [!NOTE]
 > Several of the commands below only report an unbiased estimate of
@@ -375,9 +365,7 @@ launch_prog_deploy_app(prog_manager)
 
 ## Citation
 
-```text
-Huaichao Luo, Fei Long, Hongyan Lin, Xin Li, Ruohao Wu, Jixue Wang, Chunhui Yuan, Xingmei Zhang, Xiaohui Wang, Dongsheng Wang, Yang Luo, Weiyan Zhou, Fubing Wang, Jian Huang, Guangchuang Yu. icare: Intelligent ClinlAbomics Research Expedition. R package version 1.1.0
-```
+Huaichao Luo, Fei Long, Hongyan Lin, Xin Li, Ruohao Wu, Jixue Wang, Chunhui Yuan, Xingmei Zhang, Xiaohui Wang, Dongsheng Wang, Yang Luo, Weiyan Zhou, Fubing Wang, Jian Huang, Guangchuang Yu. icare: Intelligent ClinlAbomics Research Expedition. R package version 1.1.0.
 
 ## License
 

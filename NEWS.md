@@ -1,3 +1,24 @@
+# Icare 1.1.1
+
+### Bug Fixes
+
+*   **Tutorial scripts no longer depend on the working directory.** Module 1
+    (QUICKSTART and ADVANCED) and the Module 4 QUICKSTART script now read the
+    bundled workbook via `system.file("extdata", ...)` instead of relative
+    `data/` or root-level paths, so they can be sourced from any directory.
+*   **Module 4 QUICKSTART no longer selects zero features.**
+    `surv_feature_selection_multi()` used `combine = "freq"` with
+    `freq_cutoff = 2`, which returned an empty set on the example cohort and
+    broke the survival benchmark; it now uses `union` with a guard.
+    `surv.glmboost` and `surv.aorsf` were dropped from the candidate learners
+    because their packages are not declared dependencies.
+
+### Documentation
+
+*   README: installation moved ahead of the walkthrough, script guidance
+    consolidated under "See icare in action", redundant gallery captions
+    trimmed, and the citation rendered as plain text.
+
 # Icare 1.1.0
 
 ### Bug Fixes (post-release, found in user reports)
