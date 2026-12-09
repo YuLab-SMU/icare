@@ -2,10 +2,10 @@
 
 **I**ntelligent **C**linl**A**bomics **R**esearch **E**xpedition
 
-A modular R framework that takes clinical / omics data all the way from  
-raw table to publication-ready figures: statistics and missing-data  
-handling, feature selection, machine-learning benchmarking, unsupervised  
-subtyping (K-means, NMF, latent profile analysis), and prognostic /  
+A modular R framework that takes clinical / omics data all the way from
+raw table to publication-ready figures: statistics and missing-data
+handling, feature selection, machine-learning benchmarking, unsupervised
+subtyping (K-means, NMF, latent profile analysis), and prognostic /
 survival modeling — each with an interactive Shiny deployment layer.
 
 <!-- badges: start -->
@@ -32,7 +32,7 @@ survival modeling — each with an interactive Shiny deployment layer.
 
 ## Overview
 
-icare organizes an analysis as a pipeline of **S4 objects**, one per stage,  
+icare organizes an analysis as a pipeline of **S4 objects**, one per stage,
 each produced by converting the previous one with `ConvertObject()`:
 
 ```mermaid
@@ -47,19 +47,19 @@ flowchart TD
     E --> E1[New_Prog_Manager] --> E2[launch_prog_deploy_app]
 ```
 
-The three downstream tracks cover classification / regression (`caret`),  
-unsupervised clustering (K-means / NMF / LPA), and survival learners  
+The three downstream tracks cover classification / regression (`caret`),
+unsupervised clustering (K-means / NMF / LPA), and survival learners
 (Cox / RSF / `mlr3proba`), respectively.
 
-Every stage keeps a record of what was done to the data (imputation  
-values, scaling parameters, selected features, trained models) inside the  
-object itself, so the *exact same* transformation can be replayed on new  
+Every stage keeps a record of what was done to the data (imputation
+values, scaling parameters, selected features, trained models) inside the
+object itself, so the *exact same* transformation can be replayed on new
 patients at prediction time.
 
 ## Gallery
 
-One representative output per module; click a figure to open the full  
-walkthrough that produced it. All example chapters use the dataset shipped  
+One representative output per module; click a figure to open the full
+walkthrough that produced it. All example chapters use the dataset shipped
 with the package at `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`.
 
 <table>
@@ -68,9 +68,9 @@ with the package at `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`.
 
 <a href="https://yulab-smu.top/icare/module1-advanced.html"><img src="https://yulab-smu.top/icare/module1-advanced_files/figure-html/module1-advanced-14-1.png" alt="PCA with confidence ellipses" width="100%"></a>
 
-<b>Module 1 · Data cleaning</b> — annotated PCA with confidence ellipses;  
-the same script also produces group comparisons, DEG triage and a  
-manuscript-ready Table 1.  
+<b>Module 1 · Data cleaning</b> — annotated PCA with confidence ellipses;
+the same script also produces group comparisons, DEG triage and a
+manuscript-ready Table 1.
 <a href="https://yulab-smu.top/icare/module1-advanced.html">Advanced chapter →</a>
 
 </td>
@@ -78,10 +78,10 @@ manuscript-ready Table 1.
 
 <a href="https://yulab-smu.top/icare/module2-quickstart.html"><img src="https://yulab-smu.top/icare/module2-quickstart_files/figure-html/module2-quickstart-06-1.png" alt="Multi-model ROC curves" width="100%"></a>
 
-<b>Module 2 · Modeling</b> — <code>glmnet</code> / <code>rf</code> /  
-<code>gbm</code> benchmarked head-to-head, then the winner's ROC via  
-<code>PlotMultiROC()</code>. Advanced chapters add SHAP / DALEX  
-explanations and NRI / IDI.  
+<b>Module 2 · Modeling</b> — <code>glmnet</code> / <code>rf</code> /
+<code>gbm</code> benchmarked head-to-head, then the winner's ROC via
+<code>PlotMultiROC()</code>. Advanced chapters add SHAP / DALEX
+explanations and NRI / IDI.
 <a href="https://yulab-smu.top/icare/module2-quickstart.html">Quick-start chapter →</a>
 
 </td>
@@ -91,8 +91,8 @@ explanations and NRI / IDI.
 
 <a href="https://yulab-smu.top/icare/module3-quickstart.html"><img src="https://yulab-smu.top/icare/module3-quickstart_files/figure-html/module3-quickstart-04-1.png" alt="t-SNE embedding colored by subtype" width="100%"></a>
 
-<b>Module 3 · Subtyping</b> — t-SNE embedding colored by NMF subtype;  
-advanced chapters cross-validate K-means / LPA / NMF by Adjusted Rand Index.  
+<b>Module 3 · Subtyping</b> — t-SNE embedding colored by NMF subtype;
+advanced chapters cross-validate K-means / LPA / NMF by Adjusted Rand Index.
 <a href="https://yulab-smu.top/icare/module3-quickstart.html">Quick-start chapter →</a>
 
 </td>
@@ -100,21 +100,21 @@ advanced chapters cross-validate K-means / LPA / NMF by Adjusted Rand Index.
 
 <a href="https://yulab-smu.top/icare/module4-advanced.html"><img src="https://yulab-smu.top/icare/module4-advanced_files/figure-html/module4-advanced-14-1.png" alt="Kaplan-Meier risk stratification" width="100%"></a>
 
-<b>Module 4 · Survival</b> — Kaplan–Meier risk stratification from a Cox /  
-RSF risk score; advanced chapters add calibration, nomograms, DCA and  
-subgroup forests.  
+<b>Module 4 · Survival</b> — Kaplan–Meier risk stratification from a Cox /
+RSF risk score; advanced chapters add calibration, nomograms, DCA and
+subgroup forests.
 <a href="https://yulab-smu.top/icare/module4-advanced.html">Advanced chapter →</a>
 
 </td>
 </tr>
 </table>
 
-Every chapter above (and their **ADVANCED** counterparts) is runnable  
-end-to-end in the [online book](https://yulab-smu.top/icare/) — code, console  
-output, and figures are shown together, chunk by chunk. The advanced chapters  
-are where icare earns its keep for a manuscript: multi-method feature  
-selection with stability diagnostics, SHAP / DALEX explanations, three-way  
-clustering validation, and full survival robustness / DCA / nomogram  
+Every chapter above (and their **ADVANCED** counterparts) is runnable
+end-to-end in the [online book](https://yulab-smu.top/icare/) — code, console
+output, and figures are shown together, chunk by chunk. The advanced chapters
+are where icare earns its keep for a manuscript: multi-method feature
+selection with stability diagnostics, SHAP / DALEX explanations, three-way
+clustering validation, and full survival robustness / DCA / nomogram
 workflows.
 
 ## Installation
@@ -124,16 +124,16 @@ workflows.
 remotes::install_github("YuLab-SMU/icare", dependencies = TRUE)
 ```
 
-icare depends on a large number of Bioconductor/CRAN packages (`caret`,  
-`mlr3` + `mlr3proba`/`mlr3tuning`, `survival`, `NMF`, `mclust`, `DALEX`,  
-`ComplexHeatmap`, `shiny`, …) — see `DESCRIPTION` for the full list. A  
-plain `remotes::install_github()` will pull in the required CRAN  
-dependencies; Bioconductor packages (e.g. `ComplexHeatmap`) may need to be  
+icare depends on a large number of Bioconductor/CRAN packages (`caret`,
+`mlr3` + `mlr3proba`/`mlr3tuning`, `survival`, `NMF`, `mclust`, `DALEX`,
+`ComplexHeatmap`, `shiny`, …) — see `DESCRIPTION` for the full list. A
+plain `remotes::install_github()` will pull in the required CRAN
+dependencies; Bioconductor packages (e.g. `ComplexHeatmap`) may need to be
 installed separately first with `BiocManager::install()`.
 
 ## Quick start
 
-A single pass through the core chain — clean a raw table, then hand the  
+A single pass through the core chain — clean a raw table, then hand the
 resulting `Stat` object to the modeling and subtyping tracks:
 
 ```r
@@ -161,19 +161,19 @@ prog <- Stat_to_PrognosiX(prog_stat, time_col = "time", status_col = "status",
                           min_events = 10)
 ```
 
-For package versions that include the tutorial dataset, its source location  
-is `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`; after  
-installation, locate it with  
-`system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx", package = "icare")`  
+For package versions that include the tutorial dataset, its source location
+is `icare/inst/extdata/PMID37633276_DIA_plasmaproomic.xlsx`; after
+installation, locate it with
+`system.file("extdata", "PMID37633276_DIA_plasmaproomic.xlsx", package = "icare")`
 (an empty string means the installed version does not include the file).
 
-The full runnable scripts are the QUICKSTART vignettes, in order:  
-`01_module1_data_cleaning_QUICKSTART.R`, `02_module2_modeling_QUICKSTART.R`,  
-`03_module3_subtyping_QUICKSTART.R`, `04_module4_survival_QUICKSTART.R` — via  
-`source(system.file("vignettes", "<file>", package = "icare"))`. Each points  
-to its ADVANCED counterpart for the full option set (multi-method feature  
-selection, ensembling, tuning, SHAP/DALEX explanations, clinical thresholds  
-& NRI/IDI, cluster cross-validation, survival benchmarking, decision-curve  
+The full runnable scripts are the QUICKSTART vignettes, in order:
+`01_module1_data_cleaning_QUICKSTART.R`, `02_module2_modeling_QUICKSTART.R`,
+`03_module3_subtyping_QUICKSTART.R`, `04_module4_survival_QUICKSTART.R` — via
+`source(system.file("vignettes", "<file>", package = "icare"))`. Each points
+to its ADVANCED counterpart for the full option set (multi-method feature
+selection, ensembling, tuning, SHAP/DALEX explanations, clinical thresholds
+& NRI/IDI, cluster cross-validation, survival benchmarking, decision-curve
 analysis, and the Shiny deployment apps).
 
 ## The four modules
@@ -185,28 +185,28 @@ analysis, and the Shiny deployment apps).
 | 3 | **Subtyping**            | `Subtyping`   | Unsupervised clustering (K-means, NMF, latent profile analysis), cluster validation & cross-method agreement, marker-feature discovery, t-SNE/UMAP visualization                                           |
 | 4 | **Survival / Prognosis** | `PrognosiX`   | Cox / random-survival-forest / other `mlr3proba` learners, univariate + LASSO feature selection, risk stratification & KM curves, nomograms, decision-curve analysis                                       |
 
-Each module ships with a **QUICKSTART** vignette (minimal, sensible  
-defaults) and an **ADVANCED** vignette (every option, publication-style  
-figures) under `vignettes/` — start there for runnable, end-to-end examples  
-on real data. Every advanced script is designed to be run start-to-finish on  
-your own cohort — swap in your data at the top of the `CONFIG` section and  
-the rest of the pipeline (feature selection → modeling/clustering/survival →  
+Each module ships with a **QUICKSTART** vignette (minimal, sensible
+defaults) and an **ADVANCED** vignette (every option, publication-style
+figures) under `vignettes/` — start there for runnable, end-to-end examples
+on real data. Every advanced script is designed to be run start-to-finish on
+your own cohort — swap in your data at the top of the `CONFIG` section and
+the rest of the pipeline (feature selection → modeling/clustering/survival →
 explainability → export) follows automatically.
 
 ## Function reference
 
-The tables below are a fast reference for the functions you'll use most  
-often in each module, grouped the way you'd actually call them in a script.  
-See [Quick start](#quick-start) for a compact end-to-end example, and the  
+The tables below are a fast reference for the functions you'll use most
+often in each module, grouped the way you'd actually call them in a script.
+See [Quick start](#quick-start) for a compact end-to-end example, and the
 vignettes for fully worked ones.
 
 > [!NOTE]
-> Several of the commands below only report an unbiased estimate of  
-> performance when you actually pass a held-out split (`val_task`,  
-> `split.data$testing`, …) rather than re-using the data a model was  
-> trained/tuned on — e.g. `surv_plot_risk_km()` and  
-> `surv_generate_nomogram()` will happily run on the training task, but the  
-> resulting p-values/HRs should then be treated as descriptive, not  
+> Several of the commands below only report an unbiased estimate of
+> performance when you actually pass a held-out split (`val_task`,
+> `split.data$testing`, …) rather than re-using the data a model was
+> trained/tuned on — e.g. `surv_plot_risk_km()` and
+> `surv_generate_nomogram()` will happily run on the training task, but the
+> resulting p-values/HRs should then be treated as descriptive, not
 > confirmatory. See each function's documentation for details.
 
 <details>
@@ -409,13 +409,13 @@ launch_prog_deploy_app(prog_manager)
 ## Getting help
 
 - Full documentation & worked examples: **[yulab-smu.top/icare](https://yulab-smu.top/icare/)**
-- Function-level help: `?FunctionName` inside R, or `InspectObject(x)` to  
+- Function-level help: `?FunctionName` inside R, or `InspectObject(x)` to
   inspect any icare S4 object's current state.
-- Bug reports and feature requests: please open a  
+- Bug reports and feature requests: please open a
   [GitHub issue](https://github.com/YuLab-SMU/icare/issues) with a minimal reproducible example.
-- Maintainer: Huaichao Luo (<luohc@uestc.edu.cn>) —  
-  [Google Scholar](https://scholar.google.com/citations?user=XNKOGaIAAAAJ) |  
-  [ResearchGate](https://www.researchgate.net/profile/Huaichao-Luo) |  
+- Maintainer: Huaichao Luo (<luohc@uestc.edu.cn>) —
+  [Google Scholar](https://scholar.google.com/citations?user=XNKOGaIAAAAJ) |
+  [ResearchGate](https://www.researchgate.net/profile/Huaichao-Luo) |
   [Lab Twitter/X](https://x.com/Luo_lab)
 - Contributor: Guangchuang Yu — [Lab website (yulab-smu.top)](https://yulab-smu.top)
 
