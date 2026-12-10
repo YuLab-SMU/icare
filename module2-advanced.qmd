@@ -367,7 +367,8 @@ PlotMultiROC(model_obj, test_data = model_obj@split.scale.data$testing,
 PlotConfusionMatrix(model_obj, test_data = model_obj@split.scale.data$testing,
                     model_name = "C5.0", threshold = 0.6, prevalence = 0.3,
                     save_plot = TRUE, save_dir = model_dir)
-PlotFeatureImportance(model_obj, top_n = 20, save_plot = TRUE, save_dir = model_dir)
+# Export the multi-panel figure without displaying it in the chapter.
+invisible(PlotFeatureImportance(model_obj, top_n = 20, save_plot = TRUE, save_dir = model_dir))
 PlotCalibration(model_obj, model_name = "C5.0",
                 test_data = model_obj@filtered.set$training,
                 save_plot = TRUE, save_dir = model_dir)
