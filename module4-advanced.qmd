@@ -360,7 +360,7 @@ for (m in names(km_train)) {
 overview <- wrap_plots(lapply(names(km_train), function(m)
   wrap_plots(km_train[[m]]$plot + ggtitle(paste(m, "- Training")),
              km_val[[m]]$plot   + ggtitle(paste(m, "- Validation")), ncol = 2)), ncol = 1)
-show_pdf(overview, "05_discrimination", "km_all_cutoffs_overview.pdf", 16, 30)
+show_pdf(overview, "05_discrimination", "km_all_cutoffs_overview.pdf", 16, 30, show = FALSE)
 heat_train <- surv_plot_features_heatmap(train_task, prog = prog, title = "Training set",width = 8,
                                          height = 6,
                                          save_plot = TRUE, file_name = "risk_heatmap_train.pdf")
@@ -609,7 +609,7 @@ write.csv(shap$shap_long, file.path(sub_dir("09_explainability"), "shap_values_g
 
 for (m in c("beeswarm", "violin")) {
   show_pdf(surv_plot_shap_beeswarm(shap, top_n = n_top, method = m, title = "Global SurvSHAP (validation set)"),
-           "09_explainability", paste0("shap_", m, ".pdf"), 9, 6)
+           "09_explainability", paste0("shap_", m, ".pdf"), 9, 6, show = m != "beeswarm")
 }
 ````
 
