@@ -395,6 +395,7 @@ forest <- surv_plot_subgroup_forest(
   prog = train_prog, save_plot = TRUE,
   save_dir = sub_dir("05_discrimination"), file_name = "subgroup_forest.pdf"
 )
+print(forest)
 ````
 
 ### Evaluate time-dependent AUC
