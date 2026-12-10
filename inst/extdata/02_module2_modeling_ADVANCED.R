@@ -82,27 +82,30 @@ builtin <- FeatureSelectBuiltin(
   top_n  = 15,
   seed   = SEED
 )
-print(builtin$importance_table)
+print(head(builtin$importance_table, 10))
 PlotBuiltinImportance(builtin_result = builtin, save_dir = fs_dir, save_plot = TRUE)
 
 ## 3.2 Thorough pass: combine Recursive Feature Elimination (RFE), a Genetic
 ## Algorithm (GA), and Simulated Annealing (SA), then take the UNION of
 ## features any method selected. This is slower but more robust than any
 ## single method — useful when you want a defensible feature set for a paper.
-fs <- FeatureSelectionPipeline(
-  object    = model_obj_train,
-  methods   = c("ga", "rfe", "sa"),
-  combine   = "union",
-  rfe_args  = list(method = "cv", number = 2, sizes = c(5, 10, 20)),
-  sa_args   = list(iters = 2, method = "cv", number = 5, repeats = 1, improve = 3),
-  ga_args   = list(ga_func = caret::rfGA, iters = 2, popSize = 5,
-                    method = "cv", number = 5,
-                    allowParallel = TRUE, genParallel = TRUE),
-  upset_plot = TRUE,
-  save_plot  = TRUE,
-  save_dir   = fs_dir,
-  seed       = SEED
-)
+invisible(capture.output({
+  fs <- FeatureSelectionPipeline(
+    object    = model_obj_train,
+    methods   = c("ga", "rfe", "sa"),
+    combine   = "union",
+    rfe_args  = list(method = "cv", number = 2, sizes = c(5, 10, 20)),
+    sa_args   = list(iters = 2, method = "cv", number = 5, repeats = 1, improve = 3),
+    ga_args   = list(ga_func = caret::rfGA, iters = 2, popSize = 5,
+                      method = "cv", number = 5,
+                      allowParallel = TRUE, genParallel = TRUE),
+    upset_plot = TRUE,
+    save_plot  = TRUE,
+    save_dir   = fs_dir,
+    seed       = SEED
+  )
+}))
+cat("Selected by at least one method:", length(fs$selected_features), "features\n")
 
 ## 3.3 Diagnostic plots for the multi-method feature-selection run.
 PlotRFE(fs$results$RFE, metric = "Accuracy", show_optimal = TRUE,y_limits = NULL,
@@ -119,7 +122,7 @@ PlotFeatureComparison(fs, metric = "Accuracy", save_plot = TRUE, save_dir = fs_d
 ## where adding more features stops helping (either an absolute performance
 ## tolerance, or a stability window).
 elim <- run_feature_elimination(model_obj_train, models = models_of_interest,
-                                 number = 5, smooth_span = 0.2)
+                                 number = 5, smooth_span = 0.2, verbose = FALSE)
 res_perf   <- select_elbow(elim, "perf_tolerance", tol = 0.05)
 
 plot_elbow(elim, best_features = res_perf$best_features, ci_style = "ribbon",
@@ -156,7 +159,9 @@ bench_result <- PreprocessingBenchmark(
   norm_methods    = list("none", c("center"), c("center", "scale"))
 )
 
-print(bench_result)
+cat("Preprocessing configurations:", nrow(bench_result), "\n")
+bench_rank <- order(bench_result$Mean_AUC, decreasing = TRUE, na.last = NA)
+print(head(bench_result[bench_rank, ], 10), row.names = FALSE)
 PlotBenchmarkForest(bench_result, save_plot = TRUE,  save_dir  =fs_dir,global_median = F)
 PlotBenchmarkForest(bench_result, save_plot = TRUE,  save_dir  =fs_dir,global_median = F,metric = 'Accuracy')
 write.csv(bench_result, file.path(fs_dir, "preprocessing_benchmark.csv"), row.names = FALSE)
@@ -203,18 +208,19 @@ model_obj <- SelectBestModel(model_obj, metric = "auc")
 # =============================================================================
 PlotTopModelAUC(model_obj, top_n = 4, save_plot = TRUE, save_dir = model_dir,rank_by = "train_cv")
 PlotProbDensity(model_obj, save_plot = TRUE, save_dir = model_dir)
-PlotModelComparison(
+# These functions draw the plot internally.
+invisible(PlotModelComparison(
   model_obj, top_n = 4,
   metrics = c("auc", "Sensitivity", "Specificity", "accuracy_score", "f1_score"),
   palette_name = "Darjeeling1", save_plot = TRUE, save_dir = model_dir,
   width = 12, height = 5, rank_by = "train_cv"
-)
+))
 
-PlotModelParallel(
+invisible(PlotModelParallel(
   model_obj, top_n = 4,
   metrics = c("auc", "Sensitivity", "Specificity", "accuracy_score", "f1_score"),
   save_plot = TRUE, save_dir = model_dir, rank_by = "train_cv"
-)
+))
 PlotMultiROC(model_obj, test_data = model_obj@split.scale.data$testing,
              palette_name = "Darjeeling1", save_plot = TRUE, save_dir = model_dir)
 
@@ -222,7 +228,8 @@ PlotMultiROC(model_obj, test_data = model_obj@split.scale.data$testing,
 PlotConfusionMatrix(model_obj, test_data = model_obj@split.scale.data$testing,
                     model_name = "C5.0", threshold = 0.6, prevalence = 0.3,
                     save_plot = TRUE, save_dir = model_dir)
-PlotFeatureImportance(model_obj, top_n = 20, save_plot = TRUE, save_dir = model_dir)
+# Export the multi-panel figure without displaying it in the chapter.
+invisible(PlotFeatureImportance(model_obj, top_n = 20, save_plot = TRUE, save_dir = model_dir))
 PlotCalibration(model_obj, model_name = "C5.0",
                 test_data = model_obj@filtered.set$training,
                 save_plot = TRUE, save_dir = model_dir)
@@ -331,7 +338,7 @@ if (run_bayesian_tuning) {
   message("Bayesian tuning skipped; retaining the original best model.")
 }
 if (is.null(tuning_error)) {
-  PlotTuningHistory(model_obj, save_plot = TRUE, save_dir = model_dir)
+  invisible(PlotTuningHistory(model_obj, save_plot = TRUE, save_dir = model_dir))
   tuned_model <- model_obj@best.model.result$fine_tuned_model
 } else {
   tuned_model <- model_obj@train.models[[best_method]]
@@ -436,17 +443,21 @@ df$Lymphocytes_count=model_obj@clean.df$Lymphocytes_count
 # assignment below then fails with "replacement has 0 rows".
 df$age_group = ifelse(df$Age_at_diagnosis > 60, '>60 years', '<= 60 years')
 
-model_obj@process.info$clinical_data=df
+model_obj@process.info$clinical_data = df
+cat("Clinical covariates:", nrow(df), "records and", ncol(df), "variables\n")
+
 ClinicalCorrelation(model_obj, save_plot = TRUE, save_dir = file.path(clin_dir, "correlation"))
+
 PlotSubgroupForest(model_obj, subgroup_var = c("Gender", "age_group"),compare_method = 'delong_vs_rest',
                     save_plot = TRUE, save_dir = file.path(clin_dir, "subgroup"))
-newdata <- model_obj@split.data$testing
-model_obj@process.info$clinical_data
 
 # positive_class must name a factor level of the outcome: the label here is
 # "Healthy Control" / "Case" (see Module 1), so the events are "Case".
-PlotConfounderForest(model_obj, dataset_type = "testing",adjust_vars= c("Gender", "age_group"),outcome_var="group",
-                     save_plot = TRUE,positive_class = 'Case', save_dir = file.path(clin_dir, "Confounder"))
+invisible(PlotConfounderForest(
+  model_obj, dataset_type = "testing", adjust_vars = c("Gender", "age_group"),
+  outcome_var = "group", save_plot = TRUE, positive_class = "Case",
+  save_dir = file.path(clin_dir, "Confounder")
+))
 # --- 12.1 Decision thresholds for the best model ---------------------------
 thresh <- CalculateThresholds(model_obj, target_ppv = 0.9, target_npv = 0.9, target_acc = TRUE)
 names(thresh$thresholds)
@@ -456,13 +467,16 @@ ApplyThreshold(thresh, which_threshold = "NPV_Target")
 ApplyThreshold(thresh, custom_threshold = 0.5)
 
 # From Step 2 onward, run plots in any order and adjust parameters as needed
-PlotThresholdAccuracy(thresh, save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical"))
-PlotThresholdDensity(thresh, save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical"))
-PlotThresholdWaterfall(thresh, which_threshold = "Youden", save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical"))
-PlotThresholdConfusion(thresh, which_threshold = "Youden", save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical"))
-PlotThresholdROC(thresh, save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical"))
+invisible(PlotThresholdAccuracy(thresh, save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical")))
+invisible(PlotThresholdDensity(thresh, save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical")))
+invisible(PlotThresholdWaterfall(thresh, which_threshold = "Youden", save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical")))
+invisible(PlotThresholdConfusion(thresh, which_threshold = "Youden", save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical")))
+invisible(PlotThresholdROC(thresh, save_plot = TRUE, save_dir = file.path(clin_dir, "full_clinical")))
+
+# Export diagnostics for every cutoff at the alternate PPV target.
 ClinicalThreshold(model_obj, target_ppv = 0.8, target_npv = 0.9,
                    save_plot = TRUE, save_dir = file.path(clin_dir, "thresholds"))
+
 # --- 12.2 Compare against an external / simulated model ---------------------
 # ---- Code with English comments ----
 
@@ -513,9 +527,10 @@ CompareClassification(thresh_internal, thresh_external,
 
 # Plot ROC curves with the identified thresholds overlaid, comparing both models.
 # The internal thresholds are used as the primary set; the external model is added for comparison.
-PlotThresholdROC(thresh_internal, compare_model = thresh_external,
-                 compare_label = "External Model",
-                 save_plot = TRUE, save_dir = file.path(clin_dir, "comparison"))
+invisible(PlotThresholdROC(
+  thresh_internal, compare_model = thresh_external, compare_label = "External Model",
+  save_plot = TRUE, save_dir = file.path(clin_dir, "comparison")
+))
 
 # --- 12.3 Reclassification: NRI / IDI between two models --------------------
 nri_dir <- sub_dir("06_nri_idi")
@@ -536,7 +551,8 @@ PlotROCCompare(true_labels, ref_prob, new_prob,
 # IDI
 idi <- PlotIDICurve(true_labels, ref_prob, new_prob, positive = positive, 
                     save_plot = TRUE, save_dir = save_dir,conf_int = T)
-idi
+print(idi$plot)
+cat(sprintf("IDI: %.4f\n", idi$idi))
 # NRI calculation
 nri <- CalculateCategoryNRI(true_labels, ref_prob, new_prob, 
                             risk_thresholds = c(0.02, 0.1, 0.5, 0.95),conf_int = T)
@@ -582,8 +598,10 @@ print(nri_res$nri_total)
 PlotNRIHeatmap(nri_res, ref_category_labels = c("Negative", "Positive"),
                new_category_labels = c("Negative", "Positive"),
                save_plot = TRUE, save_dir = file.path(nri_dir, "heatmap"))
-PlotIDICurve(true_labels, ref_prob, new_prob, risk_thresholds = c(0.02, 0.1, 0.5, 0.95),positive = positive,
-             save_plot = TRUE, save_dir = file.path(nri_dir, "idi"),conf_int = T)
+
+# Export alternate versions of the comparisons shown above.
+invisible(PlotIDICurve(true_labels, ref_prob, new_prob, risk_thresholds = c(0.02, 0.1, 0.5, 0.95),positive = positive,
+             save_plot = TRUE, save_dir = file.path(nri_dir, "idi"),conf_int = T))
 PlotROCCompare(true_labels, ref_prob, new_prob, labels = c("glm", "C5.0"), show_ci = FALSE,
                save_plot = TRUE, save_dir = file.path(nri_dir, "roc"))
 PlotPredDist(true_labels, ref_prob, new_prob, labels = c("glm", "C5.0"),
