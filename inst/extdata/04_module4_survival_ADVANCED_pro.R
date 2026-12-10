@@ -1,3 +1,5 @@
+module4_lib <- Sys.getenv("ICARE_MODULE4_LIB")
+if (nzchar(module4_lib)) .libPaths(c(module4_lib, .libPaths()))
 library(icare)
 library(mlr3)
 library(mlr3proba)
@@ -31,11 +33,13 @@ sub_dir("09_explainability")
 sub_dir("10_deployment")
 sub_dir("11_reporting")
 
-show_pdf <- function(p, dir_name, file, width = 8, height = 6) {
-  print(p)
+# Use show = FALSE when an icare function already draws the plot.
+show_pdf <- function(p, dir_name, file, width = 8, height = 6, show = TRUE) {
+  force(p)
+  if (show) print(p)
   pdf(file.path(sub_dir(dir_name), file), width = width, height = height)
+  on.exit(dev.off())
   print(p)
-  dev.off()
   invisible(p)
 }
 
@@ -133,7 +137,6 @@ write.csv(univariate_screen$table,
           file.path(sub_dir("02_feature_selection"), "univariate_cox_screen.csv"), row.names = FALSE)
 ggsave(file.path(sub_dir("02_feature_selection"), "predictor_outcome_association.pdf"),
        univariate_screen$plot, width = 8, height = 6)
-print(univariate_screen$plot)
 
 # If too few features survive, uncomment the next line to skip selection:
 # selected_feats <- train_task$feature_names
@@ -150,7 +153,7 @@ learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
 
 rsmp_bench <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
 bmr <- surv_run_algorithm_benchmark(train_task, learners_list, resampling = rsmp_bench)
-show_pdf(bmr$plot, "03_model_selection", "algorithm_benchmark_boxplot.pdf", 8, 5)
+show_pdf(bmr$plot, "03_model_selection", "algorithm_benchmark_boxplot.pdf", 8, 5, show = FALSE)
 write.csv(bmr$table, file.path(sub_dir("03_model_selection"), "algorithm_benchmark.csv"), row.names = FALSE)
 
 best_id <- bmr$table$learner_id[1]
@@ -230,7 +233,7 @@ for (m in names(km_train)) {
 overview <- wrap_plots(lapply(names(km_train), function(m)
   wrap_plots(km_train[[m]]$plot + ggtitle(paste(m, "- Training")),
              km_val[[m]]$plot   + ggtitle(paste(m, "- Validation")), ncol = 2)), ncol = 1)
-show_pdf(overview, "05_discrimination", "km_all_cutoffs_overview.pdf", 16, 30)
+show_pdf(overview, "05_discrimination", "km_all_cutoffs_overview.pdf", 16, 30, show = FALSE)
 heat_train <- surv_plot_features_heatmap(train_task, prog = prog, title = "Training set",width = 8,
                                          height = 6,
                                          save_plot = TRUE, file_name = "risk_heatmap_train.pdf")
@@ -260,7 +263,7 @@ show_pdf(auc_train$plot, "05_discrimination", "auc_cum_curve_train.pdf", 7, 5)
 show_pdf(auc_val$plot,   "05_discrimination", "auc_cum_curve_val.pdf",   7, 5)
 show_pdf(surv_plot_auc_inc_curve(best_lrn, val_task), "05_discrimination", "auc_inc_curve_val.pdf", 7, 5)
 show_pdf(surv_plot_comparison_auc(best_lrn, train_task, val_task),
-         "05_discrimination", "AUC_comparison.pdf", 8, 5)
+         "05_discrimination", "AUC_comparison.pdf", 8, 5, show = FALSE)
 
 # ---- Comparison with a Cox reference model ----
 cox_lrn <- surv_get_learner("surv.coxph", train_task)$train(train_task)
@@ -320,24 +323,28 @@ show_pdf(dca$plot, "07_clinical_utility", "dca_plot.pdf", 7, 5)
 write.csv(dca$table, file.path(sub_dir("07_clinical_utility"), "dca_table.csv"), row.names = FALSE)
 
 show_pdf(plot_clinical_impact(best_lrn, val_task, time_point = tp_main, n_boot = 100),
-         "07_clinical_utility", "clinical_impact.pdf", 8, 5)
+         "07_clinical_utility", "clinical_impact.pdf", 8, 5, show = FALSE)
+nom <- surv_generate_nomogram(train_task,
+                              selected_features = head(selected_feats, 6),
+                              time_points = c(365, 1095, 1825),
+                              time_unit = "days")
 
 # =============================================================================
 # 08_robustness
 # =============================================================================
 stab <- surv_analyze_feature_stability(train_task, "time", "status", n_repeat = 20, alpha = 1)
 cat("Stability index:", round(stab$stability_index, 4), "\n")
-show_pdf(stab$plot, "08_robustness", "stability_plot.pdf")
+show_pdf(stab$plot, "08_robustness", "stability_plot.pdf", show = FALSE)
 write.csv(stab$frequencies, file.path(sub_dir("08_robustness"), "stability_frequencies.csv"), row.names = FALSE)
 
 abl <- surv_analyze_feature_ablation(train_task, best_id, selected_feats)
-show_pdf(abl$plot, "08_robustness", "ablation_plot.pdf")
+show_pdf(abl$plot, "08_robustness", "ablation_plot.pdf", show = FALSE)
 write.csv(abl$results, file.path(sub_dir("08_robustness"), "ablation_results.csv"), row.names = FALSE)
 
 sens_n <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "sample_size")
 sens_c <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "censoring")
-show_pdf(sens_n$plot, "08_robustness", "sensitivity_sample.pdf", 8, 5)
-show_pdf(sens_c$plot, "08_robustness", "sensitivity_censor.pdf", 8, 5)
+show_pdf(sens_n$plot, "08_robustness", "sensitivity_sample.pdf", 8, 5, show = FALSE)
+show_pdf(sens_c$plot, "08_robustness", "sensitivity_censor.pdf", 8, 5, show = FALSE)
 write.csv(sens_n$results, file.path(sub_dir("08_robustness"), "sensitivity_sample.csv"), row.names = FALSE)
 write.csv(sens_c$results, file.path(sub_dir("08_robustness"), "sensitivity_censor.csv"), row.names = FALSE)
 
@@ -355,7 +362,7 @@ if (run_cr) {
 # =============================================================================
 n_top <- min(6, length(selected_feats))
 shap <- surv_explain_shap(best_lrn, val_task, type = "global",
-                          n_explain = min(30, val_task$nrow), n_background = 10, n_timepoints = 10,
+                          n_explain = min(100, val_task$nrow), n_background = 10, n_timepoints = 10,
                           n_top_features = n_top, verbose = TRUE)
 show_pdf(shap$plots$bar_plot,  "09_explainability", "shap_global_bar.pdf")
 show_pdf(shap$plots$line_plot, "09_explainability", "shap_global_line.pdf")
@@ -363,7 +370,7 @@ write.csv(shap$shap_long, file.path(sub_dir("09_explainability"), "shap_values_g
 
 for (m in c("beeswarm", "violin")) {
   show_pdf(surv_plot_shap_beeswarm(shap, top_n = n_top, method = m, title = "Global SurvSHAP (validation set)"),
-           "09_explainability", paste0("shap_", m, ".pdf"), 9, 6)
+           "09_explainability", paste0("shap_", m, ".pdf"), 9, 6, show = m != "beeswarm")
 }
 
 # =============================================================================
@@ -385,14 +392,17 @@ set_prog_app_theme(
   risk_high_color = "#d9534f", risk_medium_color = "#f0ad4e", risk_low_color = "#5cb85c",
   table_header_color = "#2c7fb8", font_family = "Arial, sans-serif", font_size_base = 14
 )
-launch_prog_deploy_app(
-  manager,
-  var_dict = data.frame(Feature = selected_feats,
-                        Description = paste("Predictor", seq_along(selected_feats)),
-                        Units = "--"),
-  project_info = list(abstract = paste("Prognostic model trained on", train_task$nrow, "patients."),
-                      citation = app_cite)
-)
+
+if (interactive()) {
+  launch_prog_deploy_app(
+    manager,
+    var_dict = data.frame(Feature = selected_feats,
+                          Description = paste("Predictor", seq_along(selected_feats)),
+                          Units = "--"),
+    project_info = list(abstract = paste("Prognostic model trained on", train_task$nrow, "patients."),
+                        citation = app_cite)
+  )
+}
 
 # =============================================================================
 # 011_reporting
