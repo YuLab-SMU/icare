@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   publish-book:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Check out the book source (docs)
@@ -42,6 +42,13 @@ jobs:
         with:
           repository: cran/DMwR
           path: .ci/DMwR
+
+      - name: Install Linux graphics and Boost dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libboost-dev libfreetype-dev libfribidi-dev libharfbuzz-dev \
+            libjpeg-dev libpng-dev libtiff-dev libwebp-dev pkg-config
 
       - name: Set up R
         uses: r-lib/actions/setup-r@v2
@@ -149,6 +156,8 @@ jobs:
 
           remotes::install_local(".ci/DMwR", dependencies = TRUE, upgrade = "never")
           remotes::install_local(".ci/icare", dependencies = TRUE, upgrade = "never")
+
+          invisible(lapply(c("jpeg", "ragg", "autoReg", "officer", "flextable"), loadNamespace))
 
       - name: Install the Module 4 build in a separate library
         shell: Rscript {0}
