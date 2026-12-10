@@ -62,11 +62,13 @@ sub_dir("09_explainability")
 sub_dir("10_deployment")
 sub_dir("11_reporting")
 
-show_pdf <- function(p, dir_name, file, width = 8, height = 6) {
-  print(p)
+# Use show = FALSE when an icare function already draws the plot.
+show_pdf <- function(p, dir_name, file, width = 8, height = 6, show = TRUE) {
+  force(p)
+  if (show) print(p)
   pdf(file.path(sub_dir(dir_name), file), width = width, height = height)
+  on.exit(dev.off())
   print(p)
-  dev.off()
   invisible(p)
 }
 ````
@@ -206,7 +208,6 @@ write.csv(univariate_screen$table,
           file.path(sub_dir("02_feature_selection"), "univariate_cox_screen.csv"), row.names = FALSE)
 ggsave(file.path(sub_dir("02_feature_selection"), "predictor_outcome_association.pdf"),
        univariate_screen$plot, width = 8, height = 6)
-print(univariate_screen$plot)
 
 # If too few features survive, uncomment the next line to skip selection:
 # selected_feats <- train_task$feature_names
@@ -237,7 +238,7 @@ learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
 
 rsmp_bench <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
 bmr <- surv_run_algorithm_benchmark(train_task, learners_list, resampling = rsmp_bench)
-show_pdf(bmr$plot, "03_model_selection", "algorithm_benchmark_boxplot.pdf", 8, 5)
+show_pdf(bmr$plot, "03_model_selection", "algorithm_benchmark_boxplot.pdf", 8, 5, show = FALSE)
 write.csv(bmr$table, file.path(sub_dir("03_model_selection"), "algorithm_benchmark.csv"), row.names = FALSE)
 
 best_id <- bmr$table$learner_id[1]
@@ -394,7 +395,6 @@ forest <- surv_plot_subgroup_forest(
   prog = train_prog, save_plot = TRUE,
   save_dir = sub_dir("05_discrimination"), file_name = "subgroup_forest.pdf"
 )
-print(forest)
 ````
 
 ### Evaluate time-dependent AUC
@@ -417,7 +417,7 @@ show_pdf(auc_train$plot, "05_discrimination", "auc_cum_curve_train.pdf", 7, 5)
 show_pdf(auc_val$plot,   "05_discrimination", "auc_cum_curve_val.pdf",   7, 5)
 show_pdf(surv_plot_auc_inc_curve(best_lrn, val_task), "05_discrimination", "auc_inc_curve_val.pdf", 7, 5)
 show_pdf(surv_plot_comparison_auc(best_lrn, train_task, val_task),
-         "05_discrimination", "AUC_comparison.pdf", 8, 5)
+         "05_discrimination", "AUC_comparison.pdf", 8, 5, show = FALSE)
 ````
 
 ### Compare against a Cox reference
@@ -533,7 +533,7 @@ show_pdf(dca$plot, "07_clinical_utility", "dca_plot.pdf", 7, 5)
 write.csv(dca$table, file.path(sub_dir("07_clinical_utility"), "dca_table.csv"), row.names = FALSE)
 
 show_pdf(plot_clinical_impact(best_lrn, val_task, time_point = tp_main, n_boot = 100),
-         "07_clinical_utility", "clinical_impact.pdf", 8, 5)
+         "07_clinical_utility", "clinical_impact.pdf", 8, 5, show = FALSE)
 nom <- surv_generate_nomogram(train_task,
                               selected_features = head(selected_feats, 6),
                               time_points = c(365, 1095, 1825),
@@ -558,17 +558,17 @@ Examine selection stability, ablation and sensitivity to sample size and censori
 # =============================================================================
 stab <- surv_analyze_feature_stability(train_task, "time", "status", n_repeat = 20, alpha = 1)
 cat("Stability index:", round(stab$stability_index, 4), "\n")
-show_pdf(stab$plot, "08_robustness", "stability_plot.pdf")
+show_pdf(stab$plot, "08_robustness", "stability_plot.pdf", show = FALSE)
 write.csv(stab$frequencies, file.path(sub_dir("08_robustness"), "stability_frequencies.csv"), row.names = FALSE)
 
 abl <- surv_analyze_feature_ablation(train_task, best_id, selected_feats)
-show_pdf(abl$plot, "08_robustness", "ablation_plot.pdf")
+show_pdf(abl$plot, "08_robustness", "ablation_plot.pdf", show = FALSE)
 write.csv(abl$results, file.path(sub_dir("08_robustness"), "ablation_results.csv"), row.names = FALSE)
 
 sens_n <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "sample_size")
 sens_c <- surv_analyze_model_sensitivity(train_task, best_id, analysis_type = "censoring")
-show_pdf(sens_n$plot, "08_robustness", "sensitivity_sample.pdf", 8, 5)
-show_pdf(sens_c$plot, "08_robustness", "sensitivity_censor.pdf", 8, 5)
+show_pdf(sens_n$plot, "08_robustness", "sensitivity_sample.pdf", 8, 5, show = FALSE)
+show_pdf(sens_c$plot, "08_robustness", "sensitivity_censor.pdf", 8, 5, show = FALSE)
 write.csv(sens_n$results, file.path(sub_dir("08_robustness"), "sensitivity_sample.csv"), row.names = FALSE)
 write.csv(sens_c$results, file.path(sub_dir("08_robustness"), "sensitivity_censor.csv"), row.names = FALSE)
 
