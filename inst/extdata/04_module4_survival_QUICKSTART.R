@@ -7,6 +7,8 @@ set.seed(2025)
 OUT_DIR <- "./PrognosiX_Intro_Minimal"
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
+module4_lib <- Sys.getenv("ICARE_MODULE4_LIB")
+if (nzchar(module4_lib)) .libPaths(c(module4_lib, .libPaths()))
 library(icare)
 library(mlr3)
 library(mlr3proba)
@@ -77,7 +79,8 @@ feat_sel <- surv_feature_selection_multi(
   object = train_task,
   methods = c("uni_cox", "lasso", "enet"),
   p_threshold = 0.05,
-  combine = "union",
+  combine = "freq",
+  freq_cutoff = 2,
   verbose = FALSE
 )
 selected_feats <- feat_sel$selected
@@ -87,12 +90,13 @@ train_task$select(selected_feats)
 val_task$select(selected_feats)
 
 # 4. Benchmark small-sample learners and fit the top model directly (no separate tuning)
-cand_ids <- c("surv.coxph", "surv.cv_glmnet", "surv.ranger")
+cand_ids <- c("surv.coxph", "surv.cv_glmnet", "surv.glmboost", "surv.aorsf", "surv.ranger")
 learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
 
 rsmp_cv <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
 bmr <- surv_run_algorithm_benchmark(train_task, learners_list, resampling = rsmp_cv)
-save_plot_pdf(bmr$plot, "01_algorithm_benchmark.pdf", width = 8, height = 5)
+# The benchmark already draws its plot.
+ggsave(file.path(OUT_DIR, "01_algorithm_benchmark.pdf"), bmr$plot, width = 8, height = 5)
 
 best_id <- bmr$table$learner_id[1]
 best_lrn <- surv_get_learner(best_id, train_task)
