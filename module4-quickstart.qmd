@@ -164,7 +164,8 @@ learners_list <- lapply(cand_ids, surv_get_learner, task = train_task)
 
 rsmp_cv <- mlr3::rsmp("repeated_cv", folds = 5, repeats = 3)
 bmr <- surv_run_algorithm_benchmark(train_task, learners_list, resampling = rsmp_cv)
-save_plot_pdf(bmr$plot, "01_algorithm_benchmark.pdf", width = 8, height = 5)
+# The benchmark already draws its plot.
+ggsave(file.path(OUT_DIR, "01_algorithm_benchmark.pdf"), bmr$plot, width = 8, height = 5)
 
 best_id <- bmr$table$learner_id[1]
 best_lrn <- surv_get_learner(best_id, train_task)
